@@ -1,18 +1,18 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "retake-review"
-version = "0.1.0"
+version = "0.1.1"
 description = "Frame-accurate video review between people and AI agents."
 readme = "README.md"
-license = { text = "MIT" }
-authors = [{ name = "Marcai Tecnologia Ltda" }]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rafael Bittencourt" }, { name = "Marcai Tecnologia Ltda" }]
 requires-python = ">=3.9"
 dependencies = []
 classifiers = [
-  "License :: OSI Approved :: MIT License",
   "Operating System :: MacOS",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
@@ -28,7 +28,7 @@ Issues = "https://github.com/rafabittt/retake/issues"
 retake = "retake.cli:main"
 
 [tool.setuptools]
-packages = ["retake"]
+packages = ["retake", "retake.web"]
 
 [tool.setuptools.package-data]
-retake = ["web/*"]
+"retake.web" = ["*"]

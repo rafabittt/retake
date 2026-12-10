@@ -9,3 +9,8 @@ __pycache__/
 # private notes for our own agents (has local paths)
 /CLAUDE.md
 /BRIEFING-DEV.md
+
+# build output
+/build/
+/dist/
+*.egg-info/

@@ -28,6 +28,7 @@
   .newp .fields { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-top: 10px; }
   .newp input { height: 40px; padding: 0 12px; border-radius: var(--r-m); border: 1px solid var(--field-line); background: var(--surface); min-width: 0; }
   .sign { color: var(--muted); font-size: var(--fs-caption); text-align: center; margin-top: 28px; }
+  .sign a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 700px) { .newp .fields { grid-template-columns: 1fr; } }
 </style>
 <!--RETAKE-CONFIG-->
@@ -56,7 +57,7 @@
       <button class="btn" type="submit" id="pAdd"></button>
     </form>
   </section>
-  <p class="sign" id="sign"></p>
+  <p class="sign">Retake · by <a href="https://github.com/rafabittt" target="_blank" rel="noopener" title="GitHub">rafabittt</a></p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -69,17 +70,17 @@
     offHelp: 'Ligue para os clientes abrirem os links de qualquer lugar. Este computador precisa ficar ligado.',
     turnOn: 'Ligar link de fora', turnOff: 'Desligar', turning: 'Ligando… (até 1 minuto)', open: 'Abrir', copy: 'Copiar link', copied: 'Link copiado. Mande para o cliente.',
     videos: 'vídeos', todo: 'a fazer', check: 'para conferir', none: 'Nenhum projeto ainda.', newQ: 'Novo projeto', newA: 'Um projeto é uma pasta de vídeos. Tudo que entrar nela aparece no link do cliente; reel_v2.mp4 vira a versão 2 de "reel".',
-    pTitle: 'Nome (ex.: Lançamento Acme)', pFolder: 'Pasta dos vídeos (caminho completo)', pAdd: 'Criar projeto', sign: 'um app da', needOn: 'Ligue o link de fora primeiro',
+    pTitle: 'Nome (ex.: Lançamento Acme)', pFolder: 'Pasta dos vídeos (caminho completo)', pAdd: 'Criar projeto', needOn: 'Ligue o link de fora primeiro',
   } : {
     sub: 'Only on this computer', title: 'Your review projects', on: 'Outside link on', off: 'Outside link off', fixed: 'Fixed address',
     offHelp: 'Turn it on so clients can open their links from anywhere. This computer has to stay on.',
     turnOn: 'Turn on outside link', turnOff: 'Turn off', turning: 'Turning on… (up to a minute)', open: 'Open', copy: 'Copy link', copied: 'Link copied. Send it to the client.',
     videos: 'videos', todo: 'to do', check: 'to check', none: 'No projects yet.', newQ: 'New project', newA: 'A project is a folder of videos. Everything in it shows up in the client link; reel_v2.mp4 becomes version 2 of "reel".',
-    pTitle: 'Name (e.g. Acme launch)', pFolder: 'Folder with the videos (full path)', pAdd: 'Create project', sign: 'a', needOn: 'Turn on the outside link first',
+    pTitle: 'Name (e.g. Acme launch)', pFolder: 'Folder with the videos (full path)', pAdd: 'Create project', needOn: 'Turn on the outside link first',
   };
   document.documentElement.lang = PT ? 'pt-BR' : 'en';
   $('sub').textContent = W.sub; $('title').textContent = W.title; $('newQ').textContent = W.newQ; $('newA').textContent = W.newA;
-  $('pTitle').placeholder = W.pTitle; $('pFolder').placeholder = W.pFolder; $('pAdd').textContent = W.pAdd; $('sign').innerHTML = 'Retake · ' + W.sign + ' <b>Marcaí</b>' + (PT ? '' : ' app');
+  $('pTitle').placeholder = W.pTitle; $('pFolder').placeholder = W.pFolder; $('pAdd').textContent = W.pAdd;
   let share = { on: false }, busy = false;
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); };
   async function api(p, body) { const r = await fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
