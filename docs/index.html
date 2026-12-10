@@ -71,18 +71,21 @@ section { margin-bottom: 56px; }
 .card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-card); }
 .card h3 { margin: 0 0 6px; font-size: 16px; }
 .card p { margin: 0; color: var(--muted); }
+.flow.tall { display: none; }
 .flow { font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 18px 20px; overflow-x: auto; white-space: pre; }
 pre { font: 13px/1.6 var(--mono); background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 18px 20px; overflow-x: auto; margin: 0 0 12px; }
 code { font-family: var(--mono); font-size: .92em; background: var(--fill); border-radius: 6px; padding: 1px 5px; }
 pre code { background: none; padding: 0; }
 .note { color: var(--muted); font-size: 14px; }
+.wide-shot { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 16px; border: 1px solid var(--hairline); box-shadow: var(--shadow-card); }
 details.card summary { font-weight: 600; cursor: pointer; }
 details.card p { margin-top: 8px; }
 .faq { display: grid; gap: 10px; }
 .accent { color: var(--accent-ink); }
 footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) {
-  .shots .desk { width: 100%; } .shots .phone { display: none; }
+  .shots .desk { display: none; } .shots .phone { width: 64%; max-width: 260px; }
+  .flow.wide { display: none; } .flow.tall { display: block; }
   .hero { padding-top: 24px; }
 }
 </style>
@@ -110,14 +113,29 @@ footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var
 
   <div class="shots">
     <img class="desk" src="review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there buttons" width="1330" height="880">
-    <img class="phone" src="review-mobile.png" alt="Retake on a phone, dark mode" width="390" height="844" loading="lazy">
+    <img class="phone" src="review-mobile-en.png" alt="Retake on a phone, dark mode" width="390" height="844">
   </div>
 
   <section>
     <h2><span>How it works</span></h2>
-    <div class="flow">client  ──marks frame 126──▶  review/reel.json + note_3.jpg  ──▶  agent edits
+    <div class="flow wide">client  ──marks frame 126──▶  review/reel.json + note_3.jpg  ──▶  agent edits
    ▲                                                                   │
    └──── "fixed in v3: logo 30% bigger"  ◀── reel_v3.mp4 + reply ◀─────┘</div>
+    <div class="flow tall">client
+  │ marks frame 126
+  ▼
+review/reel.json + note_3.jpg
+  │
+  ▼
+agent edits
+  │
+  ▼
+reel_v3.mp4 + reply
+  │
+  ▼
+"fixed in v3: logo 30% bigger"
+  │
+  └──▶ client</div>
   </section>
 
   <section>
@@ -142,6 +160,7 @@ footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var
         <p>Python 3.9+ standard library and one HTML page. ffmpeg for thumbnails and light copies of ProRes or huge files.</p>
         </div>
     </div>
+    <img class="wide-shot" src="compare-desktop.png" alt="Comparing two versions with a draggable divider: v2 on the left, v1 on the right" width="1330" height="880" loading="lazy">
   </section>
 
   <section id="install">
