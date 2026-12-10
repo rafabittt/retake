@@ -44,7 +44,7 @@ brew install ffmpeg cloudflared
 ```
 
 ```bash
-pipx install git+https://github.com/rafabittt/retake
+pipx install retake-review
 ```
 
 ```bash
@@ -64,6 +64,8 @@ retake link lancamento-acme
 ```
 
 O último comando mostra o link para mandar ao cliente. `retake open` abre o painel no seu navegador já como dono: lá você vê os projetos, liga e desliga o link de fora e copia os links. Faça uma vez em cada navegador.
+
+O Retake está no [PyPI](https://pypi.org/project/retake-review/) como `retake-review` (`pip install retake-review` também funciona); o comando é `retake`.
 
 Sem pipx: `git clone https://github.com/rafabittt/retake`, entre na pasta e use `bin/retake` no lugar de `retake`.
 

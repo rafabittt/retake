@@ -47,12 +47,14 @@ Video feedback in words is slow and vague ("the thing near the start, on the lef
 
 ```bash
 brew install ffmpeg cloudflared        # macOS; on Linux use your package manager
-pipx install git+https://github.com/rafabittt/retake
+pipx install retake-review
 retake new "Acme launch" ~/Videos/acme     # a project = a folder of videos
 retake start --share                       # server + outside link
 retake open                                # your dashboard, in your browser
 retake link acme-launch                    # send this link to the client
 ```
+
+Retake is on [PyPI](https://pypi.org/project/retake-review/) as `retake-review` (`pip install retake-review` works too); the command is `retake`.
 
 No pipx? `git clone https://github.com/rafabittt/retake && cd retake` and use `bin/retake` instead of `retake`.
 
