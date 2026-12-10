@@ -2,11 +2,11 @@
 
 **Frame-accurate video review between people and AI agents.**
 
-[Português](README.pt-BR.md)
+[Português](https://github.com/rafabittt/retake/blob/main/README.pt-BR.md)
 
 <p align="center">
-  <img src="docs/review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there" width="74%">
-  <img src="docs/review-mobile.png" alt="Phone, dark mode, in Portuguese" width="22%">
+  <img src="https://raw.githubusercontent.com/rafabittt/retake/main/docs/review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there" width="74%">
+  <img src="https://raw.githubusercontent.com/rafabittt/retake/main/docs/review-mobile.png" alt="Phone, dark mode, in Portuguese" width="22%">
 </p>
 
 Your client opens one link (on a phone too), types their name, pauses the video, taps the spot or draws on the frame, and writes what should change. No account, no install.
@@ -34,7 +34,7 @@ Video feedback in words is slow and vague ("the thing near the start, on the lef
 - **English and Portuguese**, light and dark, phone and desktop.
 - **No dependencies.** Python 3.9+ standard library and one HTML page. `ffmpeg` for thumbnails and light copies; `cloudflared` for the outside link.
 
-![Comparing two versions with a draggable divider](docs/compare-desktop.png)
+![Comparing two versions with a draggable divider](https://raw.githubusercontent.com/rafabittt/retake/main/docs/compare-desktop.png)
 
 ## Requirements
 
@@ -165,4 +165,4 @@ The whole app is `retake/` (Python) and `retake/web/` (one page, no build step).
 
 ## License
 
-MIT © 2026 Marcai Tecnologia Ltda. See [LICENSE](LICENSE).
+Made by [Rafael Bittencourt (@rafabittt)](https://github.com/rafabittt). MIT © 2026 Marcai Tecnologia Ltda. See [LICENSE](https://github.com/rafabittt/retake/blob/main/LICENSE).

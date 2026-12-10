@@ -125,4 +125,4 @@ Uma versão na nuvem, sempre ligada, está nos planos.
 
 ## Licença
 
-MIT © 2026 Marcai Tecnologia Ltda. Veja [LICENSE](LICENSE).
+Feito por [Rafael Bittencourt (@rafabittt)](https://github.com/rafabittt). MIT © 2026 Marcai Tecnologia Ltda. Veja [LICENSE](LICENSE).
