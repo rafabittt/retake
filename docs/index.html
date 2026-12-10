@@ -3,12 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retake · Frame-accurate video review between people and AI agents</title>
-<meta name="description" content="Your client marks the exact frame. Your AI agent reads the note, fixes the video and answers. One link per client, notes as JSON + frame images, CLI and MCP. Free and open source.">
-<meta property="og:title" content="Retake">
-<meta property="og:description" content="Frame-accurate video review between people and AI agents. One link per client, notes as JSON + frame images, CLI and MCP.">
-<meta property="og:image" content="https://rafabittt.github.io/retake/review-desktop.png">
+<title>Retake: free video review tool for clients and AI agents</title>
+<meta name="description" content="Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.">
+<link rel="canonical" href="https://rafabittt.github.io/retake/">
+<link rel="alternate" hreflang="en" href="https://rafabittt.github.io/retake/">
+<link rel="alternate" hreflang="pt-BR" href="https://rafabittt.github.io/retake/pt/">
+<link rel="alternate" hreflang="x-default" href="https://rafabittt.github.io/retake/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Retake">
+<meta property="og:url" content="https://rafabittt.github.io/retake/">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Retake: frame-accurate video review for clients and AI agents">
+<meta property="og:description" content="Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.">
+<meta property="og:image" content="https://rafabittt.github.io/retake/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Retake: frame-accurate video review for clients and AI agents">
+<meta name="twitter:description" content="Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.">
+<meta name="twitter:image" content="https://rafabittt.github.io/retake/og.png">
 <link rel="icon" href="icon.svg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Retake", "softwareVersion": "0.1.0", "isAccessibleForFree": true, "operatingSystem": "macOS, Linux", "applicationCategory": "MultimediaApplication", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.", "url": "https://rafabittt.github.io/retake/", "downloadUrl": "https://github.com/rafabittt/retake/releases/latest", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/rafabittt/retake", "softwareRequirements": "Python 3.9+, ffmpeg, cloudflared", "featureList": ["Frame-accurate notes from one link per client", "Pin, pen, arrow, box, circle and time range on the frame", "Frame-by-frame stepping, slow motion and waveform", "Notes as JSON with a frame image, for AI agents", "CLI and MCP server", "Versions with a before / after comparison", "Runs on your own computer"], "screenshot": "https://rafabittt.github.io/retake/review-desktop.png", "image": "https://rafabittt.github.io/retake/og.png", "inLanguage": "en"}, {"@type": "FAQPage", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "Is Retake free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Retake is free and open source under the MIT license. It needs only the Python 3.9+ standard library, plus ffmpeg and cloudflared."}}, {"@type": "Question", "name": "Does my client need an account or an app?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your client opens one link, on a phone too, types their name, pauses the video and leaves notes on the exact frame. No account, no install."}}, {"@type": "Question", "name": "Are my videos uploaded to a review service?", "acceptedAnswer": {"@type": "Answer", "text": "No. Retake runs on your computer and your footage stays on your disk. Clients reach it through a free Cloudflare quick tunnel or your own domain, so the computer has to be on for the link to open."}}, {"@type": "Question", "name": "Which AI agents work with Retake?", "acceptedAnswer": {"@type": "Answer", "text": "Claude Code or any other agent. Notes are JSON files next to the video, with a picture of the frame, and Retake has a CLI and an MCP server. Agents can reply and mark notes fixed; only people approve."}}, {"@type": "Question", "name": "Which systems does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "macOS and Linux, with Python 3.9 or newer. Starting at login with retake service is macOS only."}}]}]}</script>
 <style>
 :root {
   color-scheme: light dark;
@@ -59,11 +74,11 @@ pre { font: 13px/1.6 var(--mono); background: var(--surface); border: 1px solid 
 code { font-family: var(--mono); font-size: .92em; background: var(--fill); border-radius: 6px; padding: 1px 5px; }
 pre code { background: none; padding: 0; }
 .note { color: var(--muted); font-size: 14px; }
+details.card summary { font-weight: 600; cursor: pointer; }
+details.card p { margin-top: 8px; }
+.faq { display: grid; gap: 10px; }
 .accent { color: var(--accent-ink); }
 footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-[data-l="pt"] { display: none; }
-html[lang="pt-BR"] [data-l="en"] { display: none; }
-html[lang="pt-BR"] [data-l="pt"] { display: revert; }
 @media (max-width: 640px) {
   .shots .desk { width: 100%; } .shots .phone { display: none; }
   .hero { padding-top: 24px; }
@@ -75,68 +90,79 @@ html[lang="pt-BR"] [data-l="pt"] { display: revert; }
   <header>
     <a class="brand" href="./"><img src="icon.svg" alt="">Retake</a>
     <nav>
-      <button class="pill" id="lang" type="button"><span data-l="en">Português</span><span data-l="pt">English</span></button>
+      <a class="pill" href="pt/" hreflang="pt-BR" lang="pt-BR">Português</a>
       <a class="pill" href="https://github.com/rafabittt/retake">GitHub</a>
     </nav>
   </header>
 
   <div class="hero">
-    <h1><span data-l="en">Video review where your client marks the frame and your <span class="accent">AI agent</span> fixes it.</span><span data-l="pt">Revisão de vídeo em que o cliente marca o quadro e o seu <span class="accent">agente de IA</span> corrige.</span></h1>
-    <p class="lead" data-l="en">One link per client. They pause, tap the spot or draw on the frame, and write what should change. The note lands on your disk as JSON with a picture of that frame, ready for Claude Code or any agent.</p>
-    <p class="lead" data-l="pt">Um link por cliente. Ele pausa, toca no lugar ou desenha no quadro e escreve o que quer mudar. A nota chega no seu computador como JSON, com a foto daquele quadro, pronta para o Claude Code ou outro agente.</p>
+    <h1><span>Video review where your client marks the frame and your <span class="accent">AI agent</span> fixes it.</span></h1>
+    <p class="lead">One link per client. They pause, tap the spot or draw on the frame, and write what should change. The note lands on your disk as JSON with a picture of that frame, ready for Claude Code or any agent.</p>
+    
     <div class="cta">
-      <a class="btn primary" href="#install"><span data-l="en">Install</span><span data-l="pt">Instalar</span></a>
-      <a class="btn secondary" href="https://github.com/rafabittt/retake"><span data-l="en">View on GitHub</span><span data-l="pt">Ver no GitHub</span></a>
+      <a class="btn primary" href="#install"><span>Install</span></a>
+      <a class="btn secondary" href="https://github.com/rafabittt/retake"><span>View on GitHub</span></a>
     </div>
-    <p class="meta"><span data-l="en">Latest version</span><span data-l="pt">Versão mais nova</span>: <a href="https://github.com/rafabittt/retake/releases/latest">v0.1.0</a> · <span data-l="en">Free and open source (MIT)</span><span data-l="pt">Grátis e de código aberto (MIT)</span> · macOS &amp; Linux</p>
+    <p class="meta"><span>Latest version</span>: <a href="https://github.com/rafabittt/retake/releases/latest">v0.1.0</a> · <span>Free and open source (MIT)</span> · macOS &amp; Linux</p>
   </div>
 
   <div class="shots">
-    <img class="desk" src="review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there buttons">
-    <img class="phone" src="review-mobile.png" alt="Retake on a phone, dark mode">
+    <img class="desk" src="review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there buttons" width="1330" height="880">
+    <img class="phone" src="review-mobile.png" alt="Retake on a phone, dark mode" width="390" height="844" loading="lazy">
   </div>
 
   <section>
-    <h2><span data-l="en">How it works</span><span data-l="pt">Como funciona</span></h2>
+    <h2><span>How it works</span></h2>
     <div class="flow">client  ──marks frame 126──▶  review/reel.json + note_3.jpg  ──▶  agent edits
    ▲                                                                   │
    └──── "fixed in v3: logo 30% bigger"  ◀── reel_v3.mp4 + reply ◀─────┘</div>
   </section>
 
   <section>
-    <h2><span data-l="en">What it does</span><span data-l="pt">O que ele faz</span></h2>
+    <h2><span>What it does</span></h2>
     <div class="grid">
-      <div class="card"><h3 data-l="en">One link per client</h3><h3 data-l="pt">Um link por cliente</h3>
-        <p data-l="en">Not one per video. Every video in the project folder shows up, and new files appear by themselves. No account, no install, works on a phone.</p>
-        <p data-l="pt">Não um por vídeo. Tudo que está na pasta do projeto aparece, e arquivo novo aparece sozinho. Sem conta, sem instalar, funciona no celular.</p></div>
-      <div class="card"><h3 data-l="en">Exact frame, exact spot</h3><h3 data-l="pt">Quadro exato, lugar exato</h3>
-        <p data-l="en">Pin, pen, arrow, box and circle on the frame, plus a time range. Frame-by-frame stepping, slow motion, loop, waveform and shortcuts.</p>
-        <p data-l="pt">Ponto, caneta, seta, caixa e círculo no quadro, mais o trecho. Quadro a quadro, câmera lenta, repetição, onda do áudio e atalhos.</p></div>
-      <div class="card"><h3 data-l="en">Built for agents</h3><h3 data-l="pt">Feito para agentes</h3>
-        <p data-l="en">Notes are JSON next to the video, with a frame image and a <code>_readme</code> for every field. A CLI and an MCP server let the agent reply, mark fixed and publish the next version.</p>
-        <p data-l="pt">As notas ficam em JSON ao lado do vídeo, com a foto do quadro e um <code>_readme</code> de cada campo. Comando de terminal e servidor MCP para o agente responder, marcar como corrigida e publicar a versão nova.</p></div>
-      <div class="card"><h3 data-l="en">Versions and before / after</h3><h3 data-l="pt">Versões e antes / depois</h3>
-        <p data-l="en"><code>reel_v1.mp4</code>, <code>reel_v2.mp4</code> become versions. The client compares them by dragging a line and approves each fix, or says it is still there.</p>
-        <p data-l="pt"><code>reel_v1.mp4</code> e <code>reel_v2.mp4</code> viram versões. O cliente compara arrastando uma linha e aprova cada correção, ou diz que ainda está lá.</p></div>
-      <div class="card"><h3 data-l="en">Runs on your computer</h3><h3 data-l="pt">Roda no seu computador</h3>
-        <p data-l="en">Your footage stays on your disk and is never uploaded to a review service. Clients reach it through a free Cloudflare tunnel, or your own domain.</p>
-        <p data-l="pt">Seus vídeos ficam no seu disco e não são enviados para nenhum serviço de revisão. O cliente chega por um túnel grátis da Cloudflare, ou pelo seu próprio domínio.</p></div>
-      <div class="card"><h3 data-l="en">No dependencies</h3><h3 data-l="pt">Sem dependências</h3>
-        <p data-l="en">Python 3.9+ standard library and one HTML page. ffmpeg for thumbnails and light copies of ProRes or huge files.</p>
-        <p data-l="pt">Só Python 3.9+ e uma página HTML. ffmpeg para miniaturas e cópias leves de ProRes ou arquivos enormes.</p></div>
+      <div class="card"><h3>One link per client</h3>
+        <p>Not one per video. Every video in the project folder shows up, and new files appear by themselves. No account, no install, works on a phone.</p>
+        </div>
+      <div class="card"><h3>Exact frame, exact spot</h3>
+        <p>Pin, pen, arrow, box and circle on the frame, plus a time range. Frame-by-frame stepping, slow motion, loop, waveform and shortcuts.</p>
+        </div>
+      <div class="card"><h3>Built for agents</h3>
+        <p>Notes are JSON next to the video, with a frame image and a <code>_readme</code> for every field. A CLI and an MCP server let the agent reply, mark fixed and publish the next version.</p>
+        </div>
+      <div class="card"><h3>Versions and before / after</h3>
+        <p><code>reel_v1.mp4</code>, <code>reel_v2.mp4</code> become versions. The client compares them by dragging a line and approves each fix, or says it is still there.</p>
+        </div>
+      <div class="card"><h3>Runs on your computer</h3>
+        <p>Your footage stays on your disk and is never uploaded to a review service. Clients reach it through a free Cloudflare tunnel, or your own domain.</p>
+        </div>
+      <div class="card"><h3>No dependencies</h3>
+        <p>Python 3.9+ standard library and one HTML page. ffmpeg for thumbnails and light copies of ProRes or huge files.</p>
+        </div>
     </div>
   </section>
 
   <section id="install">
-    <h2><span data-l="en">Install</span><span data-l="pt">Instalar</span></h2>
+    <h2><span>Install</span></h2>
 <pre><code>brew install ffmpeg cloudflared pipx
 pipx install git+https://github.com/rafabittt/retake
 retake new "Acme launch" ~/Videos/acme
 retake start --share
 retake open
 retake link acme-launch</code></pre>
-    <p class="note" data-l="en">Then connect your agent: <code>claude mcp add retake -- retake mcp</code>. Full guide, commands and security details in the <a href="https://github.com/rafabittt/retake#readme">README</a>.</p>
-    <p class="note" data-l="pt">Depois conecte seu agente: <code>claude mcp add retake -- retake mcp</code>. Guia completo, comandos e detalhes de segurança no <a href="https://github.com/rafabittt/retake/blob/main/README.pt-BR.md">README em português</a>.</p>
+    <p class="note">Then connect your agent: <code>claude mcp add retake -- retake mcp</code>. Full guide, commands and security details in the <a href="https://github.com/rafabittt/retake#readme">README</a>.</p>
+    
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details class="card"><summary>Is Retake free?</summary><p>Yes. Retake is free and open source under the MIT license. It needs only the Python 3.9+ standard library, plus ffmpeg and cloudflared.</p></details>
+      <details class="card"><summary>Does my client need an account or an app?</summary><p>No. Your client opens one link, on a phone too, types their name, pauses the video and leaves notes on the exact frame. No account, no install.</p></details>
+      <details class="card"><summary>Are my videos uploaded to a review service?</summary><p>No. Retake runs on your computer and your footage stays on your disk. Clients reach it through a free Cloudflare quick tunnel or your own domain, so the computer has to be on for the link to open.</p></details>
+      <details class="card"><summary>Which AI agents work with Retake?</summary><p>Claude Code or any other agent. Notes are JSON files next to the video, with a picture of the frame, and Retake has a CLI and an MCP server. Agents can reply and mark notes fixed; only people approve.</p></details>
+      <details class="card"><summary>Which systems does it run on?</summary><p>macOS and Linux, with Python 3.9 or newer. Starting at login with retake service is macOS only.</p></details>
+    </div>
   </section>
 
   <footer>
@@ -144,16 +170,6 @@ retake link acme-launch</code></pre>
     <span><a href="https://github.com/rafabittt/retake">GitHub</a> · <a href="https://github.com/rafabittt/retake/releases">Releases</a> · <a href="https://github.com/rafabittt/retake/issues">Issues</a></span>
   </footer>
 </div>
-<script>
-(function () {
-  var root = document.documentElement, key = 'retake-site-lang';
-  function set(l) { root.lang = l; try { localStorage.setItem(key, l); } catch (e) {} }
-  var saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
-  var q = new URLSearchParams(location.search).get('lang');
-  if (q === 'pt' || q === 'en') saved = q === 'pt' ? 'pt-BR' : 'en';
-  set(saved || (/^pt/i.test(navigator.language || '') ? 'pt-BR' : 'en'));
-  document.getElementById('lang').addEventListener('click', function () { set(root.lang === 'pt-BR' ? 'en' : 'pt-BR'); });
-})();
-</script>
+<script>if (new URLSearchParams(location.search).get("lang") === "pt") location.replace("pt/");</script>
 </body>
 </html>
