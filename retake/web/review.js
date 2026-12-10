@@ -24,7 +24,7 @@
       writeFirst: 'Write the note first', saved: 'Saved. The editor already has it.', notSaved: 'Not saved: the link stopped working. Tell the person who sent it.', imageFailed: 'Note saved, but not the picture of the frame',
       updated: 'Notes updated', newVersion: (v) => `Version ${v} arrived`, open: 'Open', allChecked: 'Done, all checked', startFirst: 'Mark the start first', markRange: 'Mark start and end to repeat',
       compare: (v) => `Compare with v${v}`, comparing: (v) => `Comparing with v${v}`, now: 'now', before: 'before', latest: 'latest', fixedIn: (v) => `fixed in v${v}`, onV: (v) => `on v${v}`,
-      deleteQ: 'Tap again to delete', mutedOn: 'Sound off', mutedOff: 'Sound on', speedTo: (s) => `Speed ${s}×`, you: 'you', version: 'Version',
+      deleteQ: 'Tap again to delete', tooFast: 'Too many notes in a short time. Wait a minute and try again.', mutedOn: 'Sound off', mutedOff: 'Sound on', speedTo: (s) => `Speed ${s}×`, you: 'you', version: 'Version',
       steps: ['Pick a video. The newest version opens first.', 'Pause where something should change. Tap the video to mark the spot, or draw with the pen, arrow, box or circle.', 'If the problem lasts a while, mark the start and the end of the range.', 'Write what should change and tap <b>Add note</b>. It is saved right away, with a picture of the frame.', 'When the editor fixes something, the note turns <b>Fixed</b>. Tap <b>Check fixes</b> to see each one, and approve it or say it is still there. Use <b>Compare</b> and drag the white line to see before and after.'],
       keys: [['space / K', 'play / pause'], ['← →', 'one frame back / forward'], ['shift + ← →', 'one second'], ['[ ]', 'slower / faster'], [', .', 'previous / next note'], ['I O', 'range start / end · \\ repeat it'], ['N', 'write a note at this frame'], ['V P A R E', 'point, pen, arrow, box, circle'], ['⌘ Z', 'undo the last drawing'], ['Esc', 'drop the point, drawing and range'], ['B', 'comparing: show only before / now'], ['Y', 'checking fixes: approve and go to the next'], ['M · F', 'sound · full screen'], ['?', 'this help']],
       ago: { now: 'just now', m: 'min ago', h: 'h ago', d: 'd ago' },
@@ -46,7 +46,7 @@
       writeFirst: 'Escreva a nota primeiro', saved: 'Salvo. Quem edita já recebeu.', notSaved: 'Não salvou: o link parou de funcionar. Avise quem mandou.', imageFailed: 'A nota foi salva, mas a foto do quadro não',
       updated: 'Notas atualizadas', newVersion: (v) => `Chegou a versão ${v}`, open: 'Abrir', allChecked: 'Pronto, todas conferidas', startFirst: 'Marque o início antes do fim', markRange: 'Marque início e fim para repetir',
       compare: (v) => `Comparar com v${v}`, comparing: (v) => `Comparando com v${v}`, now: 'agora', before: 'antes', latest: 'mais nova', fixedIn: (v) => `corrigida na v${v}`, onV: (v) => `na v${v}`,
-      deleteQ: 'Toque de novo para apagar', mutedOn: 'Sem som', mutedOff: 'Com som', speedTo: (s) => `Velocidade ${s}×`, you: 'você', version: 'Versão',
+      deleteQ: 'Toque de novo para apagar', tooFast: 'Muitas notas em pouco tempo. Espere um minuto e tente de novo.', mutedOn: 'Sem som', mutedOff: 'Com som', speedTo: (s) => `Velocidade ${s}×`, you: 'você', version: 'Versão',
       steps: ['Escolha um vídeo. A versão mais nova abre primeiro.', 'Pause onde algo deve mudar. Toque no vídeo para marcar o lugar, ou desenhe com caneta, seta, caixa ou círculo.', 'Se o problema dura um tempo, marque o início e o fim do trecho.', 'Escreva o que mudar e toque em <b>Adicionar nota</b>. Fica salvo na hora, com a foto do quadro.', 'Quando quem edita corrigir, a nota vira <b>Corrigida</b>. Toque em <b>Conferir correções</b> para ver cada uma e aprovar ou dizer que ainda está lá. Use <b>Comparar</b> e arraste a linha branca para ver antes e depois.'],
       keys: [['espaço / K', 'tocar / pausar'], ['← →', 'um quadro para trás / para frente'], ['shift + ← →', 'um segundo'], ['[ ]', 'mais devagar / mais rápido'], [', .', 'nota anterior / próxima'], ['I O', 'início / fim do trecho · \\ repetir'], ['N', 'escrever nota neste quadro'], ['V P A R E', 'ponto, caneta, seta, caixa, círculo'], ['⌘ Z', 'desfazer o último desenho'], ['Esc', 'descartar ponto, desenho e trecho'], ['B', 'comparando: só antes / agora'], ['Y', 'conferindo: aprovar e ir para a próxima'], ['M · F', 'som · tela cheia'], ['?', 'esta ajuda']],
       ago: { now: 'agora', m: 'min atrás', h: 'h atrás', d: 'd atrás' },
@@ -66,6 +66,22 @@
   let notes = [], notesMtime = 0;
   let author = '';
   try { author = localStorage.getItem('retake-author') || ''; } catch {}
+  // a random id kept by this browser: only the browser that wrote a note can delete it (the server keeps a hash)
+  let browserId = '';
+  try { browserId = localStorage.getItem('retake-browser') || ''; } catch {}
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(browserId)) {
+    const b = new Uint8Array(16); crypto.getRandomValues(b);
+    browserId = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem('retake-browser', browserId); } catch {}
+  }
+  let browserHash = '';
+  (async () => {
+    try {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('retake:' + browserId));
+      browserHash = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+      if (video) render();
+    } catch {}
+  })();
   let tool = 'pin', color = '#FF4D3A';
   let draft = { pin: null, shapes: [] }, live = null;
   let range = { a: null, b: null }, loopOn = false, selected = null;
@@ -95,6 +111,7 @@
   async function api(path, body) {
     const r = await fetch(CFG.base + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
+    if (r.status === 429) throw new Error(W.tooFast);
     if (!r.ok) throw new Error(j.error || r.status);
     return j;
   }
@@ -148,8 +165,9 @@
     for (const x of project.videos) {
       const last = x.versions[x.versions.length - 1], s = x.notes;
       const b = document.createElement('button'); b.className = 'vcard';
-      b.innerHTML = `<div class="thumb" style="background-image:url('${thumbUrl(x.id, last.v)}')"><span class="badge">v${last.v}</span></div>
-        <div class="body"><div class="title"></div><div class="meta"><span>${esc(ago(last.added))}</span>${s.pending ? `<span><i class="dot open"></i> ${s.pending} ${esc(W.fPending.toLowerCase())}</span>` : ''}${s.fixed ? `<span><i class="dot fixed"></i> ${s.fixed} ${esc(W.fFixed.toLowerCase())}</span>` : ''}</div></div>`;
+      b.innerHTML = `<div class="thumb"><span class="badge">v${esc(last.v)}</span></div>
+        <div class="body"><div class="title"></div><div class="meta"><span>${esc(ago(last.added))}</span>${s.pending ? `<span><i class="dot open"></i> ${esc(s.pending)} ${esc(W.fPending.toLowerCase())}</span>` : ''}${s.fixed ? `<span><i class="dot fixed"></i> ${esc(s.fixed)} ${esc(W.fFixed.toLowerCase())}</span>` : ''}</div></div>`;
+      b.querySelector('.thumb').style.backgroundImage = `url("${encodeURI(thumbUrl(x.id, last.v))}")`;
       b.querySelector('.title').textContent = x.title;
       b.onclick = () => { location.hash = `#/${x.id}`; };
       g.append(b);
@@ -242,7 +260,7 @@
     catch (e) { toast(String(e.message || '').length > 3 && !/^\d+$/.test(e.message) ? e.message : W.notSaved, { warn: true, ms: 5000 }); throw e; }
   }
   async function act(n, body) {
-    const r = await post(`/api/notes/${video.id}/${n.id}`, { author, ...body });
+    const r = await post(`/api/notes/${video.id}/${n.id}`, { author, browser: browserId, ...body });
     if (r.note) Object.assign(n, r.note); else notes = notes.filter((x) => x.id !== n.id);
     render();
   }
@@ -260,8 +278,9 @@
     const on = !!cmpVer;
     $('wipe').hidden = !on || cmp.solo; $('tagL').hidden = !on || cmp.solo; $('tagR').hidden = !on;
     if (!on) return;
-    $('tagL').textContent = `${W.now} · v${ver.v}`;
-    $('tagR').textContent = `${W.before} · v${cmpVer}`;
+    const newer = ver.v > cmpVer;     // the newer version is "now", whichever side it is on
+    $('tagL').textContent = `${newer ? W.now : W.before} · v${ver.v}`;
+    $('tagR').textContent = `${newer ? W.before : W.now} · v${cmpVer}`;
     if (cmp.solo) v2.style.clipPath = 'none';
     else { v2.style.clipPath = `inset(0 0 0 ${cmp.x * 100}%)`; $('wipe').style.left = cmp.x * 100 + '%'; }
   }
@@ -429,7 +448,7 @@
     if (!video) return;
     if (!author) { askName(() => $('add').click()); return; }
     if (range.a != null && Math.abs(v.currentTime - range.a) > 0.02) { v.currentTime = range.a; await new Promise((r) => v.addEventListener('seeked', r, { once: true })); }
-    const n = { version: ver.v, t: +(range.a ?? v.currentTime).toFixed(3), t2: range.b != null ? +range.b.toFixed(3) : null, text: s, author,
+    const n = { version: ver.v, t: +(range.a ?? v.currentTime).toFixed(3), t2: range.b != null ? +range.b.toFixed(3) : null, text: s, author, browser: browserId,
       pin: draft.pin ? draft.pin.map((x) => +x.toFixed(4)) : null, drawing: draft.shapes };
     n.id = notes.reduce((m, x) => Math.max(m, x.id || 0), 0) + 1;   // best guess for the label on the picture
     n.image = snapshot(n);
@@ -458,10 +477,10 @@
     const shown = notes.filter(visible);
     for (const n of shown) {
       const d = document.createElement('div'); d.className = `note st-${n.status}` + (n.id === selected ? ' picked' : ''); d.dataset.id = n.id; d.tabIndex = 0;
-      const own = CFG.owner || n.author === author;
-      d.innerHTML = `<div class="num" aria-hidden="true">${n.id}</div>
+      const own = CFG.owner || (!!browserHash && n.browser === browserHash);
+      d.innerHTML = `<div class="num" aria-hidden="true">${esc(n.id)}</div>
         <div class="nbody"><div class="nmeta"><button class="t">${esc(when(n))}</button><span class="author"></span><span>${esc(W.onV(n.version))}</span>
-        <span class="label ${n.status}">${esc(W['s_' + n.status] || n.status)}${n.status === 'fixed' && n.fixed_in ? ' · v' + n.fixed_in : ''}</span></div>
+        <span class="label ${esc(n.status)}">${esc(W['s_' + n.status] || n.status)}${n.status === 'fixed' && n.fixed_in ? ' · v' + esc(n.fixed_in) : ''}</span></div>
         <div class="ntext"></div></div>
         ${own ? `<button class="x" title="${esc(W.remove)}" aria-label="${esc(W.remove)}">${X_ICON}</button>` : '<span></span>'}`;
       d.querySelector('.author').textContent = n.author || '';

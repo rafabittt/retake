@@ -62,6 +62,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PT = (navigator.language || '').toLowerCase().startsWith('pt');
   const W = PT ? {
     sub: 'Só neste computador', title: 'Seus projetos de revisão', on: 'Link de fora ligado', off: 'Link de fora desligado', fixed: 'Endereço fixo',
@@ -93,12 +94,12 @@
   async function load() {
     const r = await api('/api/projects'); share = r.share; drawShare();
     const L = $('plist'); L.innerHTML = '';
-    if (!r.projects.length) { L.innerHTML = `<p class="cap" style="padding:14px 0">${W.none}</p>`; return; }
+    if (!r.projects.length) { L.innerHTML = `<p class="cap" style="padding:14px 0">${esc(W.none)}</p>`; return; }
     for (const p of r.projects) {
       const row = document.createElement('div'); row.className = 'prow';
       row.innerHTML = `<div class="grow"><div class="name"></div><div class="folder"></div></div>
-        <div class="stat"><span>${p.videos} ${W.videos}</span>${p.pending ? `<span><i class="dot open"></i> ${p.pending} ${W.todo}</span>` : ''}${p.fixed ? `<span><i class="dot fixed"></i> ${p.fixed} ${W.check}</span>` : ''}</div>
-        <a class="btn small" href="${p.local}" target="_blank" rel="noopener">${W.open}</a><button class="btn small primary">${W.copy}</button>`;
+        <div class="stat"><span>${esc(p.videos)} ${esc(W.videos)}</span>${p.pending ? `<span><i class="dot open"></i> ${esc(p.pending)} ${esc(W.todo)}</span>` : ''}${p.fixed ? `<span><i class="dot fixed"></i> ${esc(p.fixed)} ${esc(W.check)}</span>` : ''}</div>
+        <a class="btn small" href="${esc(p.local)}" target="_blank" rel="noopener">${esc(W.open)}</a><button class="btn small primary">${esc(W.copy)}</button>`;
       row.querySelector('.name').textContent = p.title; row.querySelector('.folder').textContent = p.folder;
       row.querySelector('button').onclick = async () => {
         if (!p.link) { toast(W.needOn); return; }

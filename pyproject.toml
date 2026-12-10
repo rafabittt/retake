@@ -11,7 +11,18 @@ license = { text = "MIT" }
 authors = [{ name = "Marcai Tecnologia Ltda" }]
 requires-python = ">=3.9"
 dependencies = []
-classifiers = ["License :: OSI Approved :: MIT License", "Operating System :: MacOS", "Programming Language :: Python :: 3"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Video",
+]
+
+[project.urls]
+Homepage = "https://rafabittt.github.io/retake/"
+Source = "https://github.com/rafabittt/retake"
+Issues = "https://github.com/rafabittt/retake/issues"
 
 [project.scripts]
 retake = "retake.cli:main"

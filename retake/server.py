@@ -2,20 +2,26 @@
 
 Two kinds of visitor:
 - the owner, on this computer (http://localhost:<port>/): sees every project, turns the outside link on and off,
-  can delete any note.
+  can delete any note. Three things must all be true: a local Host header, no proxy headers, and the owner
+  cookie, which a browser only gets from `retake open` (a one-time link with the secret in ~/.retake/owner.key).
 - a guest with a project link (/p/<secret token>/): sees only that project's videos, writes notes,
-  deletes only their own notes, approves or reopens fixes.
+  deletes only the notes their browser wrote, approves or reopens fixes. Writes are rate limited.
 """
 from __future__ import annotations
 
+import collections
+import hmac
 import json
 import mimetypes
 import os
 import re
+import secrets
 import sys
+import threading
 import time
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, urlparse
 
 from . import media, store, tunnel
 
@@ -24,6 +30,31 @@ DEFAULT_PORT = 8780
 MAX_BODY = 12 * 1024 * 1024
 TOKEN_PATH = re.compile(r'^/p/([A-Za-z0-9_-]{16,64})(/.*)?$')
 STATIC = {'grafite.css', 'review.js', 'review.css', 'icon.svg'}
+# guest writes (notes, replies, status changes, deletes): per visitor, and for the whole link
+LIMITS = {'visitor': (30, 60.0), 'link': (120, 60.0)}
+
+
+class RateLimit:
+    def __init__(self):
+        self.hits = collections.defaultdict(collections.deque)
+        self.lock = threading.Lock()
+
+    def allow(self, key, limit: int, window: float) -> bool:
+        now = time.monotonic()
+        with self.lock:
+            q = self.hits[key]
+            while q and q[0] <= now - window:
+                q.popleft()
+            if len(q) >= limit:
+                return False
+            q.append(now)
+            if len(self.hits) > 5000:       # forget idle visitors
+                for k in [k for k, v in self.hits.items() if not v or v[-1] <= now - window]:
+                    del self.hits[k]
+            return True
+
+
+RATE = RateLimit()
 
 
 def project_payload(p: dict, outside: str | None) -> dict:
@@ -55,9 +86,30 @@ class Handler(BaseHTTPRequestHandler):
     def local_host(self):
         return self.headers.get('Host', '') in {f'127.0.0.1:{self.port}', f'localhost:{self.port}'}
 
-    def is_owner(self):
+    def local_request(self):
         # requests that come through a tunnel carry these headers; local ones do not
-        return self.local_host() and not (self.headers.get('Cf-Connecting-Ip') or self.headers.get('X-Forwarded-For'))
+        return self.local_host() and not (self.headers.get('Cf-Connecting-Ip') or self.headers.get('X-Forwarded-For')
+                                          or self.headers.get('Forwarded') or self.headers.get('X-Real-Ip'))
+
+    @property
+    def cookie_name(self):
+        return f'retake_owner_{self.port}'
+
+    def has_owner_cookie(self):
+        try:
+            c = SimpleCookie(self.headers.get('Cookie') or '')
+        except CookieError:
+            return False
+        m = c.get(self.cookie_name)
+        return bool(m) and hmac.compare_digest(m.value, store.owner_key())
+
+    def is_owner(self):
+        # the Host and proxy headers alone are not enough: a proxy could rewrite Host to localhost
+        return self.local_request() and self.has_owner_cookie()
+
+    def visitor(self):
+        fwd = (self.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+        return self.headers.get('Cf-Connecting-Ip') or fwd or self.client_address[0]
 
     def host_ok(self):
         h = self.headers.get('Host', '')
@@ -72,6 +124,9 @@ class Handler(BaseHTTPRequestHandler):
         return o is None or o in {f'https://{h}', f'http://{h}'}
 
     def end_headers(self):
+        if getattr(self, 'csp', None):
+            self.send_header('Content-Security-Policy', self.csp)
+            self.csp = None
         self.send_header('X-Robots-Tag', 'noindex, nofollow')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('X-Content-Type-Options', 'nosniff')
@@ -167,8 +222,33 @@ class Handler(BaseHTTPRequestHandler):
     def page(self, name: str, cfg: dict):
         with open(os.path.join(WEB, name), encoding='utf-8') as fh:
             html = fh.read()
-        inj = '<script>window.RETAKE = ' + json.dumps(cfg, ensure_ascii=False).replace('</', '<\\/') + ';</script>'
-        self.send_bytes(html.replace('<!--RETAKE-CONFIG-->', inj, 1).encode(), 'text/html; charset=utf-8')
+        nonce = secrets.token_urlsafe(16)
+        inj = '<script>window.RETAKE = ' + json.dumps(cfg, ensure_ascii=False).replace('<', '\\u003c') + ';</script>'
+        html = html.replace('<!--RETAKE-CONFIG-->', inj, 1).replace('<script', f'<script nonce="{nonce}"')
+        # only our own scripts run, even if some text ever slipped into the page as HTML
+        self.csp = (f"default-src 'self'; script-src 'nonce-{nonce}' 'self'; style-src 'self' 'unsafe-inline'; "
+                    "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; "
+                    "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+        self.send_bytes(html.encode(), 'text/html; charset=utf-8')
+
+    def owner_door(self):
+        """/ on this computer: with ?key=<owner key> set the owner cookie; without the cookie, say how to get in."""
+        key = (parse_qs(urlparse(self.path).query).get('key') or [''])[0]
+        if key and hmac.compare_digest(key, store.owner_key()):
+            self.send_response(303)
+            self.send_header('Set-Cookie', f'{self.cookie_name}={key}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict')
+            self.send_header('Location', '/')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        page = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<title>Retake</title><body style="font:16px/1.5 -apple-system,system-ui,sans-serif;background:#F0F0F3;'
+                'color:#1D1D1F;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">'
+                '<div><p style="font-weight:600;font-size:20px;margin:0 0 6px">Retake</p>'
+                '<p style="margin:0;color:#5E5E63">To open your projects in this browser, run <code>retake open</code> '
+                'in the Terminal.<br>Para abrir seus projetos neste navegador, rode <code>retake open</code> no Terminal.'
+                '</p></div>')
+        self.send_bytes(page.encode(), 'text/html; charset=utf-8', 401)
 
     # ------------------------------------------------------------ routing
     def do_HEAD(self):
@@ -189,6 +269,8 @@ class Handler(BaseHTTPRequestHandler):
             self.route_post()
         except store.RetakeError as e:
             self.fail(str(e), 400)
+        except (TypeError, ValueError, KeyError, AttributeError):
+            self.fail('Invalid request.', 400)
 
     def route_get(self):
         path = urlparse(self.path).path
@@ -197,8 +279,12 @@ class Handler(BaseHTTPRequestHandler):
         m = TOKEN_PATH.match(path)
         if m:
             return self.project_get(m.group(1), m.group(2) or '/')
-        if not self.is_owner():
+        if not self.local_request():
             return self.not_found()
+        if path in ('/', '/index.html') and (not self.has_owner_cookie() or 'key' in parse_qs(urlparse(self.path).query)):
+            return self.owner_door()
+        if not self.is_owner():
+            return self.fail('Run `retake open` on this computer.', 401)
         if path in ('/', '/index.html'):
             return self.page('home.html', {'port': self.port})
         if path == '/api/projects':
@@ -215,8 +301,10 @@ class Handler(BaseHTTPRequestHandler):
         m = TOKEN_PATH.match(path)
         if m:
             return self.project_post(m.group(1), m.group(2) or '/')
-        if not self.is_owner():
+        if not self.local_request():
             return self.not_found()
+        if not self.is_owner():
+            return self.fail('Run `retake open` on this computer.', 401)
         data = self.body_json()
         if path == '/api/share':
             st = tunnel.start(self.port) if data.get('on') else tunnel.stop()
@@ -270,12 +358,18 @@ class Handler(BaseHTTPRequestHandler):
         p = store.project_by_token(token)
         if not p:
             return self.not_found()
+        owner = self.is_owner()
+        if not owner:
+            for kind, key in (('visitor', (token, self.visitor())), ('link', token)):
+                if not RATE.allow((kind, key), *LIMITS[kind]):
+                    return self.fail('Too many notes in a short time. Wait a minute and try again.', 429)
         data = self.body_json()
         m = re.fullmatch(r'/api/notes/([a-z0-9-]{1,120})', rest)
         if m:
             n = store.add_note(p, m.group(1), text=str(data.get('text') or ''), author=str(data.get('author') or ''),
-                               version=data.get('version'), t=float(data.get('t') or 0), t2=data.get('t2'),
-                               pin=data.get('pin'), drawing=data.get('drawing'), image_data_url=data.get('image'))
+                               version=data.get('version'), t=data.get('t') or 0, t2=data.get('t2'),
+                               pin=data.get('pin'), drawing=data.get('drawing'), image_data_url=data.get('image'),
+                               browser=data.get('browser'))
             return self.send_json({'note': n, 'mtime': store.notes_mtime(p, m.group(1))})
         m = re.fullmatch(r'/api/notes/([a-z0-9-]{1,120})/(\d{1,6})', rest)
         if m:
@@ -292,7 +386,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise store.RetakeError('Missing author name.')
                 n = store.reply_note(p, vid, nid, text=str(data.get('text') or ''), author=author, kind='person')
             elif action == 'delete':
-                store.delete_note(p, vid, nid, author=None if self.is_owner() else author)
+                store.delete_note(p, vid, nid, browser=store.OWNER if owner else data.get('browser'))
                 n = None
             else:
                 raise store.RetakeError('Unknown action.')
@@ -307,6 +401,7 @@ def serve(port: int = DEFAULT_PORT, share: bool = False):
     st['server_pid'], st['port'] = os.getpid(), port
     store.jsave(tunnel.STATE, st)
     print(f'Retake is running: http://localhost:{port}/  (Ctrl+C to stop)', flush=True)
+    print('First time in a browser? Run `retake open` to let it see your projects.', flush=True)
     if share:
         try:
             s = tunnel.start(port, wait=False)

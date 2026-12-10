@@ -16,7 +16,10 @@ from __future__ import annotations
 import base64
 import contextlib
 import fcntl
+import hashlib
+import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -32,6 +35,10 @@ VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.webm')
 SKIP_DIRS = {'review', 'node_modules', '__pycache__'}
 MAX_DEPTH = 3
 STATUSES = ('open', 'fixed', 'approved', 'still_there')
+OWNER_KEY = os.path.join(HOME, 'owner.key')
+MAX_IMAGE_BYTES = 3_000_000           # one frame picture (the page sends ~100-400 KB)
+MAX_NOTES_PER_VIDEO = 500
+MAX_IMAGES_MB_PER_PROJECT = 500       # past this, notes are still saved, without the picture
 VERSION_RE = re.compile(r'^(?P<base>.*?)[\s_.-]*v(?P<n>\d{1,3})$', re.I)
 
 NOTES_README = (
@@ -41,6 +48,7 @@ NOTES_README = (
     'all in 0..1 of the video frame (0,0 = top left). image = the frame with the drawing, relative to the project folder. '
     'status: open -> fixed (by the editor/agent, with a reply and fixed_in = the version that has the fix) -> '
     'approved, or still_there if the fix did not work. replies = the conversation on the note. '
+    'browser = a one-way hash of the guest\'s browser, only used to let them delete their own note. '
     'To answer: `retake reply <project> <video> <id> "what you changed" --fixed --version <n>` or the MCP tool reply_note. '
     'If you edit this file by hand, keep it valid JSON; the review page picks up changes by itself.'
 )
@@ -133,9 +141,37 @@ def get_project(ref: str) -> dict:
 
 def project_by_token(token: str) -> dict | None:
     for p in load_projects().values():
-        if p['token'] == token and p.get('active', True):
+        if hmac.compare_digest(str(p.get('token', '')), token) and p.get('active', True):
             return p
     return None
+
+
+def owner_key() -> str:
+    """The owner's secret. The dashboard opens only in a browser that has it (see `retake open`)."""
+    key = (jload(OWNER_KEY, None) or {}).get('key') if os.path.isfile(OWNER_KEY) else None
+    if key:
+        return key
+    os.makedirs(HOME, mode=0o700, exist_ok=True)
+    with contextlib.suppress(OSError):
+        os.chmod(HOME, 0o700)
+    with locked(OWNER_KEY):
+        key = (jload(OWNER_KEY, None) or {}).get('key')
+        if not key:
+            key = secrets.token_urlsafe(32)
+            tmp = OWNER_KEY + '.tmp'
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'w') as fh:
+                json.dump({'_readme': 'Retake owner secret: opens the dashboard. Never share it.', 'key': key}, fh)
+            os.replace(tmp, OWNER_KEY)
+    return key
+
+
+def browser_hash(browser_id) -> str | None:
+    """One-way hash of the random id a guest's browser keeps, so only that browser deletes its notes."""
+    b = str(browser_id or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,64}', b):
+        return None
+    return hashlib.sha256(('retake:' + b).encode()).hexdigest()[:32]
 
 
 def update_project(pid: str, **changes) -> dict:
@@ -299,56 +335,106 @@ def editing_notes(project: dict, vid: str, video: dict | None = None):
         jsave(path, ordered)
 
 
+def _num(x, what='time') -> float:
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        raise RetakeError(f'Invalid {what}.')
+    if not math.isfinite(f):
+        raise RetakeError(f'Invalid {what}.')
+    return f
+
+
+def _unit(x) -> float:
+    return round(min(1.0, max(0.0, _num(x, 'point'))), 4)
+
+
 def _clean_shapes(shapes) -> list:
     out = []
-    for s in (shapes or [])[:40]:
+    if not isinstance(shapes, list):
+        return out
+    for s in shapes[:40]:
         if not isinstance(s, dict) or s.get('type') not in ('pen', 'arrow', 'box', 'circle'):
             continue
         color = s.get('color') if isinstance(s.get('color'), str) and re.fullmatch(r'#[0-9A-Fa-f]{6}', s.get('color', '')) else '#FF4D3A'
-        r4 = lambda p: [round(min(1, max(0, float(p[0]))), 4), round(min(1, max(0, float(p[1]))), 4)]
+        r4 = lambda p: [_unit(p[0]), _unit(p[1])]
         try:
             if s['type'] == 'pen':
-                pts = [r4(p) for p in s.get('pts', [])[:2000]]
+                pts = [r4(p) for p in list(s.get('pts') or [])[:2000]]
                 if len(pts) >= 2:
                     out.append({'type': 'pen', 'color': color, 'pts': pts})
             else:
                 out.append({'type': s['type'], 'color': color, 'a': r4(s['a']), 'b': r4(s['b'])})
-        except (KeyError, TypeError, ValueError, IndexError):
+        except (KeyError, TypeError, ValueError, IndexError, RetakeError):
             continue
     return out
 
 
+def _images_bytes(project: dict) -> int:
+    total, review = 0, os.path.join(project['folder'], 'review')
+    with contextlib.suppress(OSError):
+        for d in os.scandir(review):
+            if d.is_dir(follow_symlinks=False) and not d.name.startswith('_'):
+                for f in os.scandir(d.path):
+                    if f.is_file(follow_symlinks=False):
+                        total += f.stat().st_size
+    return total
+
+
+def _jpeg(image_data_url) -> bytes | None:
+    if not isinstance(image_data_url, str):
+        return None
+    m = re.match(r'^data:image/jpeg;base64,([A-Za-z0-9+/=]+)$', image_data_url.strip())
+    if not m or len(m.group(1)) > MAX_IMAGE_BYTES * 4 // 3 + 4:
+        return None
+    try:
+        raw = base64.b64decode(m.group(1), validate=True)
+    except ValueError:
+        return None
+    # a real JPEG starts with the SOI marker and ends with EOI; it is always served as image/jpeg with nosniff
+    if raw[:3] != b'\xff\xd8\xff' or b'\xff\xd9' not in raw[-1024:] or len(raw) > MAX_IMAGE_BYTES:
+        return None
+    return raw
+
+
 def add_note(project: dict, vid: str, *, text: str, author: str, version: int | None = None, t: float = 0,
-             t2: float | None = None, pin=None, drawing=None, image_data_url: str | None = None) -> dict:
+             t2: float | None = None, pin=None, drawing=None, image_data_url: str | None = None,
+             browser: str | None = None) -> dict:
     video = get_video(project, vid)
     ver = version_of(video, version)
-    text = (text or '').strip()[:4000]
-    author = (author or '').strip()[:60]
+    text = str(text or '').strip()[:4000]
+    author = str(author or '').strip()[:60]
     if not text:
         raise RetakeError('The note is empty.')
     if not author:
         raise RetakeError('Missing author name.')
     fps = ver.get('fps') or 30
-    t = round(max(0.0, float(t)), 3)
-    t2 = round(float(t2), 3) if t2 is not None and float(t2) > t else None
+    t = round(max(0.0, _num(t or 0)), 3)
+    t2 = round(_num(t2), 3) if t2 is not None and _num(t2) > t else None
+    raw = _jpeg(image_data_url)
+    if raw and _images_bytes(project) + len(raw) > MAX_IMAGES_MB_PER_PROJECT * 1_000_000:
+        raw = None
     with editing_notes(project, video['id'], video) as data:
-        nid = max([n.get('id', 0) for n in data['notes']] + [0]) + 1
+        if len(data['notes']) >= MAX_NOTES_PER_VIDEO:
+            raise RetakeError(f'This video already has {MAX_NOTES_PER_VIDEO} notes.')
+        # ids are never reused, even after a delete, so a note number always means the same note
+        nid = max([n.get('id', 0) for n in data['notes']] + [int(data.get('last_id') or 0)]) + 1
+        data['last_id'] = nid
         note = {'id': nid, 'version': ver['v'], 't': t, 't2': t2, 'frame': round(t * fps),
                 'frame2': round(t2 * fps) if t2 is not None else None, 'text': text, 'author': author,
                 'created': now_iso(), 'pin': None, 'drawing': _clean_shapes(drawing), 'status': 'open',
                 'fixed_in': None, 'replies': [], 'image': None}
         if isinstance(pin, (list, tuple)) and len(pin) == 2:
-            note['pin'] = [round(min(1, max(0, float(pin[0]))), 4), round(min(1, max(0, float(pin[1]))), 4)]
-        if image_data_url:
-            m = re.match(r'^data:image/jpeg;base64,([A-Za-z0-9+/=\s]+)$', image_data_url.strip())
-            if m:
-                raw = base64.b64decode(m.group(1))
-                if raw[:3] == b'\xff\xd8\xff' and len(raw) < 6_000_000:
-                    img = os.path.join(project['folder'], image_rel(video['id'], nid))
-                    os.makedirs(os.path.dirname(img), exist_ok=True)
-                    with open(img, 'wb') as fh:
-                        fh.write(raw)
-                    note['image'] = image_rel(video['id'], nid)
+            with contextlib.suppress(RetakeError):
+                note['pin'] = [_unit(pin[0]), _unit(pin[1])]
+        if browser_hash(browser):
+            note['browser'] = browser_hash(browser)
+        if raw:
+            img = os.path.join(project['folder'], image_rel(video['id'], nid))
+            os.makedirs(os.path.dirname(img), exist_ok=True)
+            with open(img, 'wb') as fh:
+                fh.write(raw)
+            note['image'] = image_rel(video['id'], nid)
         data['notes'].append(note)
         data['notes'].sort(key=lambda n: (n.get('t') or 0, n.get('id')))
     return note
@@ -370,6 +456,8 @@ def reply_note(project: dict, vid: str, nid: int, *, text: str, author: str = 'A
     with editing_notes(project, video['id'], video) as data:
         n = _find(data, nid)
         if text:
+            if len(n['replies']) >= 200:
+                raise RetakeError('This note already has too many replies.')
             n['replies'].append({'author': (author or 'Agent')[:60], 'text': text, 'at': now_iso(), 'kind': kind})
         if fixed:
             n['status'] = 'fixed'
@@ -394,20 +482,29 @@ def set_status(project: dict, vid: str, nid: int, status: str, *, author: str = 
     return n
 
 
-def delete_note(project: dict, vid: str, nid: int, *, author: str | None) -> None:
-    """author=None means the owner (deletes anything); otherwise only your own notes."""
+OWNER = object()
+
+
+def delete_note(project: dict, vid: str, nid: int, *, browser=OWNER) -> None:
+    """browser=OWNER: the owner, deletes anything. Otherwise the guest's browser id: only notes that browser wrote.
+    Nothing is lost for good: the note goes to review/_deleted/<video>.jsonl and its picture next to it."""
     video = get_video(project, vid, with_probe=False)
     with editing_notes(project, video['id'], video) as data:
         n = _find(data, nid)
-        if author is not None and n.get('author') != author:
-            raise RetakeError('You can only delete your own notes.')
+        if browser is not OWNER:
+            h = browser_hash(browser)
+            if not h or not n.get('browser') or not hmac.compare_digest(n['browser'], h):
+                raise RetakeError('You can only delete notes you wrote in this browser.')
         data['notes'] = [x for x in data['notes'] if x is not n]
+        trash = os.path.join(project['folder'], 'review', '_deleted')
+        os.makedirs(trash, exist_ok=True)
+        stamp = int(time.time())
         if n.get('image'):
             img = os.path.join(project['folder'], n['image'])
             if os.path.isfile(img):
-                trash = os.path.join(project['folder'], 'review', '_deleted')
-                os.makedirs(trash, exist_ok=True)
-                os.replace(img, os.path.join(trash, f'{vid}_note_{nid}_{int(time.time())}.jpg'))
+                os.replace(img, os.path.join(trash, f'{video["id"]}_note_{nid}_{stamp}.jpg'))
+        with open(os.path.join(trash, f'{video["id"]}.jsonl'), 'a', encoding='utf-8') as fh:
+            fh.write(json.dumps(dict(n, deleted=now_iso()), ensure_ascii=False) + '\n')
 
 
 def summary(project: dict, vid: str) -> dict:

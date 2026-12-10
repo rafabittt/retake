@@ -4,6 +4,11 @@
 
 [Português](README.pt-BR.md)
 
+<p align="center">
+  <img src="docs/review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there" width="74%">
+  <img src="docs/review-mobile.png" alt="Phone, dark mode, in Portuguese" width="22%">
+</p>
+
 Your client opens one link (on a phone too), types their name, pauses the video, taps the spot or draws on the frame, and writes what should change. No account, no install.
 
 The note lands on your disk as plain JSON, with a picture of the exact frame and the drawing. Your editing agent (Claude Code or any other) reads it, fixes the video, publishes the next version and answers the note. The client sees the new version in the same link, compares it with the previous one by dragging a line, and approves the fix or says it is still there.
@@ -29,19 +34,31 @@ Video feedback in words is slow and vague ("the thing near the start, on the lef
 - **English and Portuguese**, light and dark, phone and desktop.
 - **No dependencies.** Python 3.9+ standard library and one HTML page. `ffmpeg` for thumbnails and light copies; `cloudflared` for the outside link.
 
-## Quick start (macOS)
+![Comparing two versions with a draggable divider](docs/compare-desktop.png)
+
+## Requirements
+
+- **Python 3.9 or newer.** Nothing else from pip.
+- **ffmpeg** (recommended) for thumbnails, waveforms and light copies. Without it, videos still play but browsers may not open ProRes or very large files.
+- **cloudflared** for the outside link. Not needed if you only review on your own network or bring your own tunnel.
+- macOS or Linux. `retake service` (start at login) is macOS only. On Linux, use systemd or any process manager to run `retake serve --share`.
+
+## Quick start
 
 ```bash
-brew install ffmpeg cloudflared        # if you don't have them
-git clone https://github.com/<owner>/retake && cd retake
-bin/retake new "Acme launch" ~/Videos/acme     # a project = a folder of videos
-bin/retake start --share                       # server + outside link
-bin/retake link acme-launch                    # send this link to the client
+brew install ffmpeg cloudflared        # macOS; on Linux use your package manager
+pipx install git+https://github.com/rafabittt/retake
+retake new "Acme launch" ~/Videos/acme     # a project = a folder of videos
+retake start --share                       # server + outside link
+retake open                                # your dashboard, in your browser
+retake link acme-launch                    # send this link to the client
 ```
 
-Open `http://localhost:8780/` to see your projects, turn the outside link on or off and copy links.
+No pipx? `git clone https://github.com/rafabittt/retake && cd retake` and use `bin/retake` instead of `retake`.
 
-To try it without real footage: `scripts/make-demo.sh && bin/retake new "Demo" demo`.
+`retake open` signs your browser in as the owner and opens the dashboard, where you see your projects, turn the outside link on or off and copy links. Do it once per browser.
+
+To try it without real footage: `scripts/make-demo.sh && retake new "Demo" demo`.
 
 ## For agents
 
@@ -75,8 +92,10 @@ retake status acme-launch reel 3 open
 ### MCP server
 
 ```bash
-claude mcp add retake -- /path/to/retake/bin/retake mcp
+claude mcp add retake -- retake mcp
 ```
+
+From a clone instead of pipx: `claude mcp add retake -- /path/to/retake/bin/retake mcp`.
 
 Tools: `list_projects`, `list_notes`, `get_note` (returns the frame picture as an image), `reply_note`, `set_note_status`, `publish_version`, `get_link`. Agents can mark notes fixed; only people approve.
 
@@ -97,9 +116,28 @@ A hosted, always-on mode is on the roadmap.
 
 ## Security
 
-- Each project link has a long random secret. Anyone with the link can view that project and write notes, so share it like a private document. `retake newlink <project>` replaces it.
-- Guests see only that project's videos and notes. They can delete only their own notes. Your project list, settings and the rest of your disk are only reachable from this computer.
-- The server listens on `127.0.0.1` only. Requests that come through the tunnel are never treated as the owner.
+**Client links**
+- Each project link has a long random secret (24 characters). Anyone with the link can view that project and write notes, so share it like a private document.
+- Links do not expire. `retake newlink <project>` replaces the secret and the old link stops working at once.
+- Guests see only that project's videos and notes. Your project list, settings and the rest of your disk are never reachable through a client link.
+
+**Owner access**
+- The server listens on `127.0.0.1` only. The dashboard and owner API need two things: a request from this computer (not through the tunnel or a proxy) and an owner cookie.
+- The cookie comes from `retake open`, which reads a random key from `~/.retake/owner.key` (file mode 600). Other users or web pages on the same computer cannot act as the owner without that key.
+- If you put your own reverse proxy in front of Retake, make it send `X-Forwarded-For` or `Forwarded`, so outside requests are never mistaken for local ones.
+
+**Limits**
+- Notes per guest: 30 per minute per visitor and 120 per minute per link. Over that, the page asks them to wait.
+- 500 notes per video, 200 replies per note, 3 MB per frame image and 500 MB of images per project. Over the image quota, the note is kept without the picture.
+
+**Deleting**
+- Guests can delete only notes they wrote in the same browser (a random id kept in that browser; only its hash is saved). The owner can delete any note.
+- Deleted notes are never lost: they move to `review/_deleted/<video>.jsonl`, with their frame image.
+
+**What is checked**
+- Everything a guest writes is shown as text, never as HTML. Pages send a strict Content Security Policy with a one-time nonce for scripts.
+- File paths are resolved and must stay inside the project folder; links (symlinks) that point outside it are not served.
+- Drawings are checked shape by shape (coordinates clamped to the frame) and frame images must be real JPEG files.
 
 ## Commands
 
@@ -107,6 +145,7 @@ A hosted, always-on mode is on the roadmap.
 |---|---|
 | `retake new "<title>" <folder>` | Make a project from a folder of videos |
 | `retake start [--share]` / `retake stop` | Run the server in the background / stop everything |
+| `retake open` | Open the dashboard in your browser, signed in as the owner |
 | `retake share` / `retake unshare` | Turn the outside link on / off |
 | `retake link <project>` / `retake newlink <project>` | Show the client link / replace it with a new secret |
 | `retake projects` / `retake videos <project>` | List projects / videos and versions |
@@ -114,7 +153,7 @@ A hosted, always-on mode is on the roadmap.
 | `retake reply <project> <video> <id> "<text>" [--fixed] [--version N]` | Answer a note |
 | `retake publish <file> --project P [--video V] [--move]` | Add a file as the next version |
 | `retake mcp` | MCP server on stdio |
-| `retake service install` / `uninstall` | Start with your Mac (launchd) |
+| `retake service install` / `uninstall` | Start with your Mac (launchd, macOS only) |
 
 ## Development
 

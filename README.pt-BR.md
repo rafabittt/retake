@@ -4,6 +4,11 @@
 
 [English](README.md)
 
+<p align="center">
+  <img src="docs/review-desktop.png" alt="Página de revisão do Retake: nota marcada no quadro, com a resposta do agente e Aprovar / Ainda está lá" width="74%">
+  <img src="docs/review-mobile.png" alt="Celular, modo escuro" width="22%">
+</p>
+
 O cliente abre um link (pelo celular também), digita o nome, pausa o vídeo, toca no lugar ou desenha no quadro e escreve o que quer mudar. Sem conta, sem instalar nada.
 
 A nota chega no seu computador como um arquivo simples (JSON), com a foto do quadro exato e o desenho. O agente que edita o vídeo (Claude Code ou outro) lê a nota, corrige, publica a versão nova e responde. O cliente vê a versão nova no mesmo link, compara com a anterior arrastando uma linha e aprova, ou diz que ainda está lá.
@@ -19,27 +24,50 @@ A nota chega no seu computador como um arquivo simples (JSON), com a foto do qua
 - **Inglês e português**, claro e escuro, celular e computador.
 - **Nada para instalar além do básico:** Python (já vem no Mac) e uma página HTML. `ffmpeg` para miniaturas e cópias leves; `cloudflared` para o link de fora.
 
-## Como usar (Mac)
+![Comparando duas versões com a linha de arrastar](docs/compare-desktop.png)
+
+## O que precisa
+
+- **Python 3.9 ou mais novo.** Nada mais do pip.
+- **ffmpeg** (recomendado) para miniaturas, onda do áudio e cópias leves. Sem ele o vídeo toca, mas o navegador pode não abrir ProRes ou arquivo muito grande.
+- **cloudflared** para o link de fora. Não precisa se a revisão for só na sua rede ou se você usar seu próprio túnel.
+- Mac ou Linux. `retake service` (ligar junto com o computador) é só no Mac. No Linux, use systemd ou outro gerenciador para rodar `retake serve --share`.
+
+## Como usar
 
 O jeito mais fácil é pedir ao Claude: *"cria um projeto no Retake com a pasta X e me dá o link do cliente"*.
 
 Pelo terminal:
 
 ```bash
-bin/retake new "Lançamento Acme" ~/Videos/acme
+brew install ffmpeg cloudflared
 ```
 
 ```bash
-bin/retake start --share
+pipx install git+https://github.com/rafabittt/retake
 ```
 
 ```bash
-bin/retake link lancamento-acme
+retake new "Lançamento Acme" ~/Videos/acme
 ```
 
-O último comando mostra o link para mandar ao cliente. Na tela `http://localhost:8780/` você vê os projetos, liga e desliga o link de fora e copia os links.
+```bash
+retake start --share
+```
 
-Para testar sem vídeo de verdade: `scripts/make-demo.sh` e depois `bin/retake new "Demo" demo`.
+```bash
+retake open
+```
+
+```bash
+retake link lancamento-acme
+```
+
+O último comando mostra o link para mandar ao cliente. `retake open` abre o painel no seu navegador já como dono: lá você vê os projetos, liga e desliga o link de fora e copia os links. Faça uma vez em cada navegador.
+
+Sem pipx: `git clone https://github.com/rafabittt/retake`, entre na pasta e use `bin/retake` no lugar de `retake`.
+
+Para testar sem vídeo de verdade: `scripts/make-demo.sh` e depois `retake new "Demo" demo`.
 
 ## Para o agente
 
@@ -54,8 +82,10 @@ retake publish ~/renders/reel.mp4 --project lancamento-acme --video reel    # vi
 Servidor MCP para o Claude Code:
 
 ```bash
-claude mcp add retake -- /caminho/para/retake/bin/retake mcp
+claude mcp add retake -- retake mcp
 ```
+
+Se instalou pelo git clone: `claude mcp add retake -- /caminho/para/retake/bin/retake mcp`.
 
 O agente pode marcar como corrigida; só pessoa aprova.
 
@@ -70,8 +100,28 @@ Uma versão na nuvem, sempre ligada, está nos planos.
 
 ## Segurança
 
-- Cada link de projeto tem um código secreto longo. Quem tiver o link vê aquele projeto e escreve notas: trate como documento privado. `retake newlink <projeto>` troca o link (o antigo para de abrir).
-- O convidado só vê os vídeos e notas daquele projeto e só apaga as notas dele. A lista de projetos, os ajustes e o resto do computador só abrem neste Mac.
+**Link do cliente**
+- Cada link de projeto tem um código secreto longo (24 caracteres). Quem tiver o link vê aquele projeto e escreve notas: trate como documento privado.
+- O link não expira. `retake newlink <projeto>` troca o código e o link antigo para de abrir na hora.
+- O convidado só vê os vídeos e notas daquele projeto. A lista de projetos, os ajustes e o resto do computador nunca abrem pelo link do cliente.
+
+**Acesso do dono**
+- O servidor só escuta em `127.0.0.1`. O painel precisa de duas coisas: o pedido vir deste computador (não pelo túnel nem por proxy) e um cookie de dono.
+- O cookie vem do `retake open`, que lê uma chave aleatória em `~/.retake/owner.key` (só o seu usuário lê). Outros usuários ou páginas abertas no mesmo computador não viram dono sem essa chave.
+- Se você colocar seu próprio proxy na frente do Retake, faça ele mandar `X-Forwarded-For` ou `Forwarded`, para pedido de fora nunca parecer local.
+
+**Limites**
+- Notas por convidado: 30 por minuto por pessoa e 120 por minuto por link. Passou disso, a página pede para esperar.
+- 500 notas por vídeo, 200 respostas por nota, 3 MB por foto de quadro e 500 MB de fotos por projeto. Se passar da cota, a nota fica sem a foto.
+
+**Apagar**
+- O convidado só apaga notas que escreveu no mesmo navegador (um código aleatório guardado ali; só o resumo dele é salvo). O dono apaga qualquer nota.
+- Nota apagada não some: vai para `review/_deleted/<vídeo>.jsonl`, com a foto do quadro.
+
+**O que é conferido**
+- Tudo que o convidado escreve aparece como texto, nunca como HTML. As páginas usam uma política de segurança (CSP) rígida, com uma senha única por página para os scripts.
+- Caminhos de arquivo precisam ficar dentro da pasta do projeto; atalhos (symlinks) que apontam para fora não são servidos.
+- Desenhos são conferidos um por um (coordenadas presas ao quadro) e a foto do quadro precisa ser um JPEG de verdade.
 
 ## Licença
 

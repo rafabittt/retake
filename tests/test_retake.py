@@ -1,4 +1,5 @@
 """Run: python3 -m unittest discover -s tests   (needs ffmpeg for the video fixtures)"""
+import base64
 import http.client
 import json
 import os
@@ -13,7 +14,7 @@ TMP = tempfile.mkdtemp(prefix='retake-test-')
 os.environ['RETAKE_HOME'] = os.path.join(TMP, 'home')
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from retake import mcp, store  # noqa: E402
+from retake import mcp, server, store  # noqa: E402
 from retake.server import Handler  # noqa: E402
 from http.server import ThreadingHTTPServer  # noqa: E402
 
@@ -83,12 +84,37 @@ class RetakeTest(unittest.TestCase):
         self.assertIn('_readme', data)
         self.assertEqual(data['versions'][1]['v'], 2)
 
-    def test_only_author_deletes(self):
-        n = store.add_note(self.p, 'intro', text='x', author='Ana', t=0.5)
-        with self.assertRaises(store.RetakeError):
-            store.delete_note(self.p, 'intro', n['id'], author='Bob')
-        store.delete_note(self.p, 'intro', n['id'], author='Ana')
+    def test_only_the_same_browser_deletes(self):
+        ana = 'a' * 22
+        n = store.add_note(self.p, 'intro', text='x', author='Ana', t=0.5, browser=ana)
+        self.assertNotIn(ana, json.dumps(n))                       # only a one-way hash is kept
+        for other in ('b' * 22, None, '', 'short'):
+            with self.assertRaises(store.RetakeError):
+                store.delete_note(self.p, 'intro', n['id'], browser=other)
+        store.delete_note(self.p, 'intro', n['id'], browser=ana)
         self.assertFalse(any(x['id'] == n['id'] for x in store.read_notes(self.p, 'intro')['notes']))
+        with open(os.path.join(self.folder, 'review', '_deleted', 'intro.jsonl')) as fh:
+            self.assertIn('"text": "x"', fh.read())                 # kept, not lost
+        old = store.add_note(self.p, 'intro', text='no browser id', author='Ana')
+        self.assertGreater(old['id'], n['id'])                      # ids are never reused
+        with self.assertRaises(store.RetakeError):
+            store.delete_note(self.p, 'intro', old['id'], browser=ana)
+        store.delete_note(self.p, 'intro', old['id'])                # the owner can
+
+    def test_bad_numbers_and_images(self):
+        for t in ('nan', 'inf', 'x', [1]):
+            with self.assertRaises(store.RetakeError):
+                store.add_note(self.p, 'intro', text='x', author='Ana', t=t)
+        n = store.add_note(self.p, 'intro', text='pin', author='Ana', pin=['nan', 2])
+        self.assertIsNone(n['pin'])
+        n = store.add_note(self.p, 'intro', text='pin', author='Ana', pin=[-1, 2])
+        self.assertEqual(n['pin'], [0, 1])
+        html = 'data:image/jpeg;base64,' + base64.b64encode(b'<script>alert(1)</script>').decode()
+        fake = 'data:image/jpeg;base64,' + base64.b64encode(b'\xff\xd8\xff' + b'<html>' * 10).decode()
+        real = 'data:image/jpeg;base64,' + base64.b64encode(b'\xff\xd8\xff\xe0' + b'0' * 100 + b'\xff\xd9').decode()
+        for bad in (html, fake, 'data:image/png;base64,AAAA', 'data:image/jpeg;base64,***', 42):
+            self.assertIsNone(store.add_note(self.p, 'intro', text='img', author='Ana', image_data_url=bad)['image'])
+        self.assertTrue(store.add_note(self.p, 'intro', text='img', author='Ana', image_data_url=real)['image'])
 
     def test_publish_next_version(self):
         src = os.path.join(TMP, 'render.mp4')
@@ -116,21 +142,113 @@ class RetakeTest(unittest.TestCase):
         st, _ = self.req('GET', base + '/media/..%2F..%2Fetc/1')
         self.assertEqual(st, 404)
 
+    def owner_cookie(self):
+        return {'Cookie': f'retake_owner_{self.srv.server_address[1]}={store.owner_key()}'}
+
     def test_guest_cannot_see_owner_pages(self):
-        st, _ = self.req('GET', '/api/projects', headers={'Cf-Connecting-Ip': '1.2.3.4'})
+        st, _ = self.req('GET', '/api/projects', headers={'Cf-Connecting-Ip': '1.2.3.4', **self.owner_cookie()})
         self.assertEqual(st, 404)
         st, _ = self.req('GET', '/api/projects', headers={'Host': 'evil.example'})
         self.assertEqual(st, 403)
 
+    def test_owner_needs_the_secret(self):
+        # a proxy that rewrites Host to localhost and sends no proxy headers still cannot open the dashboard
+        st, body = self.req('GET', '/api/projects')
+        self.assertEqual(st, 401)
+        st, body = self.req('GET', '/')
+        self.assertEqual(st, 401)
+        self.assertIn(b'retake open', body)
+        st, _ = self.req('POST', '/api/projects', {'title': 'x', 'folder': '/'})
+        self.assertEqual(st, 401)
+        st, _ = self.req('GET', '/api/projects', headers={'Cookie': f'retake_owner_{self.srv.server_address[1]}=wrong'})
+        self.assertEqual(st, 401)
+        st, _ = self.req('GET', '/?key=wrong')
+        self.assertEqual(st, 401)
+        c = http.client.HTTPConnection('127.0.0.1', self.srv.server_address[1], timeout=10)
+        c.request('GET', f'/?key={store.owner_key()}', headers={'Host': f'127.0.0.1:{self.srv.server_address[1]}'})
+        r = c.getresponse(); r.read(); c.close()
+        self.assertEqual(r.status, 303)
+        self.assertIn('HttpOnly', r.getheader('Set-Cookie'))
+        self.assertIn('SameSite=Strict', r.getheader('Set-Cookie'))
+        st, body = self.req('GET', '/api/projects', headers=self.owner_cookie())
+        self.assertEqual(st, 200)
+        st, body = self.req('GET', '/', headers=self.owner_cookie())
+        self.assertEqual(st, 200)
+        # the guest page on this computer is not the owner's without the cookie either
+        st, body = self.req('GET', f'/p/{self.p["token"]}/api/project')
+        self.assertFalse(json.loads(body)['owner'])
+        st, body = self.req('GET', f'/p/{self.p["token"]}/api/project', headers=self.owner_cookie())
+        self.assertTrue(json.loads(body)['owner'])
+
     def test_guest_delete_rules(self):
         base = f'/p/{self.p["token"]}'
-        tunnel = {'Cf-Connecting-Ip': '1.2.3.4'}
+        tunnel = {'Cf-Connecting-Ip': '1.2.3.5'}
+        ana, bob = 'A' * 22, 'B' * 22
+        st, body = self.req('POST', base + '/api/notes/intro', {'text': 'hi', 'author': 'Ana', 't': 1, 'browser': ana}, tunnel)
+        nid = json.loads(body)['note']['id']
+        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete', 'author': 'Ana', 'browser': bob}, tunnel)
+        self.assertEqual(st, 400)
+        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete', 'browser': ana}, tunnel)
+        self.assertEqual(st, 200)
         st, body = self.req('POST', base + '/api/notes/intro', {'text': 'hi', 'author': 'Ana', 't': 1}, tunnel)
         nid = json.loads(body)['note']['id']
-        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete', 'author': 'Bob'}, tunnel)
-        self.assertEqual(st, 400)
-        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete', 'author': 'Ana'}, tunnel)
+        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete'}, {**tunnel, **self.owner_cookie()})
+        self.assertEqual(st, 400)                                   # a cookie through the tunnel is not the owner
+        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete'}, self.owner_cookie())
         self.assertEqual(st, 200)
+
+    def test_bad_requests_are_400(self):
+        base = f'/p/{self.p["token"]}'
+        for body in ({'text': 'x', 'author': 'A', 't': 'nan'}, {'text': 'x', 'author': 'A', 'version': 'v9'},
+                     {'text': 'x', 'author': 'A', 'pin': 'xy'}, {'text': 'x', 'author': 'A', 'drawing': {'a': 1}}):
+            st, _ = self.req('POST', base + '/api/notes/intro', body, {'Cf-Connecting-Ip': '1.2.3.6'})
+            self.assertIn(st, (200, 400), body)
+
+    def test_rate_limit(self):
+        base = f'/p/{self.p["token"]}'
+        old = dict(server.LIMITS)
+        server.LIMITS['visitor'] = (3, 60.0)
+        try:
+            codes = [self.req('POST', base + '/api/notes/intro', {'text': 'spam', 'author': 'S'},
+                              {'Cf-Connecting-Ip': '9.9.9.9'})[0] for _ in range(5)]
+            self.assertEqual(codes, [200, 200, 200, 429, 429])
+            st, _ = self.req('POST', base + '/api/notes/intro', {'text': 'ok', 'author': 'T'}, {'Cf-Connecting-Ip': '9.9.9.8'})
+            self.assertEqual(st, 200)                               # another visitor is not blocked
+        finally:
+            server.LIMITS.update(old)
+
+    def test_paths_stay_inside(self):
+        base = f'/p/{self.p["token"]}'
+        outside = os.path.join(TMP, 'secret.mp4')
+        with open(outside, 'wb') as fh:
+            fh.write(b'secret')
+        for path in ('/media/..%2F..%2Fetc/1', '/media/%2e%2e/1', '/img/%2e%2e/1.jpg', '/img/../../secret/1.jpg',
+                     '/static/../server.py', '/static/%2e%2e/server.py'):
+            st, body = self.req('GET', base + path)
+            self.assertEqual(st, 404, path)
+            self.assertNotIn(b'secret', body)
+        st, body = self.req('GET', '/static/..%2Fserver.py')
+        self.assertIn(st, (401, 404))
+        self.assertNotIn(b'import', body)
+        # a symlink in the project that points outside is never served
+        link = os.path.join(self.folder, 'review', 'intro')
+        os.makedirs(link, exist_ok=True)
+        target = os.path.join(link, 'note_999.jpg')
+        os.symlink(outside, target)
+        try:
+            st, body = self.req('GET', base + '/img/intro/999.jpg')
+            self.assertEqual(st, 404)
+        finally:
+            os.remove(target)
+
+    def test_pages_have_csp(self):
+        c = http.client.HTTPConnection('127.0.0.1', self.srv.server_address[1], timeout=10)
+        c.request('GET', f'/p/{self.p["token"]}/', headers={'Host': f'127.0.0.1:{self.srv.server_address[1]}'})
+        r = c.getresponse(); body = r.read(); c.close()
+        csp = r.getheader('Content-Security-Policy')
+        self.assertIn("script-src 'nonce-", csp)
+        nonce = csp.split("'nonce-")[1].split("'")[0]
+        self.assertEqual(body.count(b'<script'), body.count(f'<script nonce="{nonce}"'.encode()))
 
     def test_cross_origin_post_refused(self):
         base = f'/p/{self.p["token"]}'

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retake · Frame-accurate video review between people and AI agents</title>
+<meta name="description" content="Your client marks the exact frame. Your AI agent reads the note, fixes the video and answers. One link per client, notes as JSON + frame images, CLI and MCP. Free and open source.">
+<meta property="og:title" content="Retake">
+<meta property="og:description" content="Frame-accurate video review between people and AI agents. One link per client, notes as JSON + frame images, CLI and MCP.">
+<meta property="og:image" content="https://rafabittt.github.io/retake/review-desktop.png">
+<link rel="icon" href="icon.svg">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #F0F0F3; --surface: #FFFFFF; --fill: rgba(0,0,0,.05); --hairline: rgba(0,0,0,.06);
+  --text: #1D1D1F; --muted: #5E5E63; --ink: #1D1D1F; --ink-text: #FFFFFF;
+  --accent: #2F6BFF; --accent-ink: #1F56E0;
+  --shadow-card: 0 6px 12px rgba(0,0,0,.05);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #141416; --surface: #1E1E21; --fill: rgba(255,255,255,.07); --hairline: rgba(255,255,255,.08);
+  --text: #F5F5F7; --muted: #A1A1A8; --ink: #F5F5F7; --ink-text: #1D1D1F;
+  --accent: #4D82FF; --accent-ink: #8CB0FF; --shadow-card: 0 6px 18px rgba(0,0,0,.35);
+} }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; color: var(--text); }
+.brand img { width: 30px; height: 30px; }
+nav { display: flex; gap: 8px; align-items: center; }
+.pill { border: 1px solid var(--hairline); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 14px; font: 500 13px var(--font); cursor: pointer; }
+.pill:hover { text-decoration: none; background: var(--fill); }
+.hero { text-align: center; padding: 48px 0 28px; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -.025em; margin: 0 auto 16px; max-width: 760px; }
+.lead { font-size: 18px; color: var(--muted); max-width: 640px; margin: 0 auto 28px; }
+.cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-block; border-radius: 999px; padding: 11px 20px; font-weight: 600; }
+.btn.primary { background: var(--ink); color: var(--ink-text); }
+.btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--hairline); }
+.btn:hover { text-decoration: none; opacity: .9; }
+.meta { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.shots { display: flex; gap: 16px; align-items: flex-end; justify-content: center; margin: 28px 0 56px; }
+.shots img { border-radius: 16px; box-shadow: var(--shadow-card); border: 1px solid var(--hairline); display: block; }
+.shots .desk { width: 76%; }
+.shots .phone { width: 21%; }
+h2 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 16px; }
+section { margin-bottom: 56px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-card); }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0; color: var(--muted); }
+.flow { font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 18px 20px; overflow-x: auto; white-space: pre; }
+pre { font: 13px/1.6 var(--mono); background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 18px 20px; overflow-x: auto; margin: 0 0 12px; }
+code { font-family: var(--mono); font-size: .92em; background: var(--fill); border-radius: 6px; padding: 1px 5px; }
+pre code { background: none; padding: 0; }
+.note { color: var(--muted); font-size: 14px; }
+.accent { color: var(--accent-ink); }
+footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+[data-l="pt"] { display: none; }
+html[lang="pt-BR"] [data-l="en"] { display: none; }
+html[lang="pt-BR"] [data-l="pt"] { display: revert; }
+@media (max-width: 640px) {
+  .shots .desk { width: 100%; } .shots .phone { display: none; }
+  .hero { padding-top: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./"><img src="icon.svg" alt="">Retake</a>
+    <nav>
+      <button class="pill" id="lang" type="button"><span data-l="en">Português</span><span data-l="pt">English</span></button>
+      <a class="pill" href="https://github.com/rafabittt/retake">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1><span data-l="en">Video review where your client marks the frame and your <span class="accent">AI agent</span> fixes it.</span><span data-l="pt">Revisão de vídeo em que o cliente marca o quadro e o seu <span class="accent">agente de IA</span> corrige.</span></h1>
+    <p class="lead" data-l="en">One link per client. They pause, tap the spot or draw on the frame, and write what should change. The note lands on your disk as JSON with a picture of that frame, ready for Claude Code or any agent.</p>
+    <p class="lead" data-l="pt">Um link por cliente. Ele pausa, toca no lugar ou desenha no quadro e escreve o que quer mudar. A nota chega no seu computador como JSON, com a foto daquele quadro, pronta para o Claude Code ou outro agente.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install"><span data-l="en">Install</span><span data-l="pt">Instalar</span></a>
+      <a class="btn secondary" href="https://github.com/rafabittt/retake"><span data-l="en">View on GitHub</span><span data-l="pt">Ver no GitHub</span></a>
+    </div>
+    <p class="meta"><span data-l="en">Latest version</span><span data-l="pt">Versão mais nova</span>: <a href="https://github.com/rafabittt/retake/releases/latest">v0.1.0</a> · <span data-l="en">Free and open source (MIT)</span><span data-l="pt">Grátis e de código aberto (MIT)</span> · macOS &amp; Linux</p>
+  </div>
+
+  <div class="shots">
+    <img class="desk" src="review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there buttons">
+    <img class="phone" src="review-mobile.png" alt="Retake on a phone, dark mode">
+  </div>
+
+  <section>
+    <h2><span data-l="en">How it works</span><span data-l="pt">Como funciona</span></h2>
+    <div class="flow">client  ──marks frame 126──▶  review/reel.json + note_3.jpg  ──▶  agent edits
+   ▲                                                                   │
+   └──── "fixed in v3: logo 30% bigger"  ◀── reel_v3.mp4 + reply ◀─────┘</div>
+  </section>
+
+  <section>
+    <h2><span data-l="en">What it does</span><span data-l="pt">O que ele faz</span></h2>
+    <div class="grid">
+      <div class="card"><h3 data-l="en">One link per client</h3><h3 data-l="pt">Um link por cliente</h3>
+        <p data-l="en">Not one per video. Every video in the project folder shows up, and new files appear by themselves. No account, no install, works on a phone.</p>
+        <p data-l="pt">Não um por vídeo. Tudo que está na pasta do projeto aparece, e arquivo novo aparece sozinho. Sem conta, sem instalar, funciona no celular.</p></div>
+      <div class="card"><h3 data-l="en">Exact frame, exact spot</h3><h3 data-l="pt">Quadro exato, lugar exato</h3>
+        <p data-l="en">Pin, pen, arrow, box and circle on the frame, plus a time range. Frame-by-frame stepping, slow motion, loop, waveform and shortcuts.</p>
+        <p data-l="pt">Ponto, caneta, seta, caixa e círculo no quadro, mais o trecho. Quadro a quadro, câmera lenta, repetição, onda do áudio e atalhos.</p></div>
+      <div class="card"><h3 data-l="en">Built for agents</h3><h3 data-l="pt">Feito para agentes</h3>
+        <p data-l="en">Notes are JSON next to the video, with a frame image and a <code>_readme</code> for every field. A CLI and an MCP server let the agent reply, mark fixed and publish the next version.</p>
+        <p data-l="pt">As notas ficam em JSON ao lado do vídeo, com a foto do quadro e um <code>_readme</code> de cada campo. Comando de terminal e servidor MCP para o agente responder, marcar como corrigida e publicar a versão nova.</p></div>
+      <div class="card"><h3 data-l="en">Versions and before / after</h3><h3 data-l="pt">Versões e antes / depois</h3>
+        <p data-l="en"><code>reel_v1.mp4</code>, <code>reel_v2.mp4</code> become versions. The client compares them by dragging a line and approves each fix, or says it is still there.</p>
+        <p data-l="pt"><code>reel_v1.mp4</code> e <code>reel_v2.mp4</code> viram versões. O cliente compara arrastando uma linha e aprova cada correção, ou diz que ainda está lá.</p></div>
+      <div class="card"><h3 data-l="en">Runs on your computer</h3><h3 data-l="pt">Roda no seu computador</h3>
+        <p data-l="en">Your footage stays on your disk and is never uploaded to a review service. Clients reach it through a free Cloudflare tunnel, or your own domain.</p>
+        <p data-l="pt">Seus vídeos ficam no seu disco e não são enviados para nenhum serviço de revisão. O cliente chega por um túnel grátis da Cloudflare, ou pelo seu próprio domínio.</p></div>
+      <div class="card"><h3 data-l="en">No dependencies</h3><h3 data-l="pt">Sem dependências</h3>
+        <p data-l="en">Python 3.9+ standard library and one HTML page. ffmpeg for thumbnails and light copies of ProRes or huge files.</p>
+        <p data-l="pt">Só Python 3.9+ e uma página HTML. ffmpeg para miniaturas e cópias leves de ProRes ou arquivos enormes.</p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2><span data-l="en">Install</span><span data-l="pt">Instalar</span></h2>
+<pre><code>brew install ffmpeg cloudflared pipx
+pipx install git+https://github.com/rafabittt/retake
+retake new "Acme launch" ~/Videos/acme
+retake start --share
+retake open
+retake link acme-launch</code></pre>
+    <p class="note" data-l="en">Then connect your agent: <code>claude mcp add retake -- retake mcp</code>. Full guide, commands and security details in the <a href="https://github.com/rafabittt/retake#readme">README</a>.</p>
+    <p class="note" data-l="pt">Depois conecte seu agente: <code>claude mcp add retake -- retake mcp</code>. Guia completo, comandos e detalhes de segurança no <a href="https://github.com/rafabittt/retake/blob/main/README.pt-BR.md">README em português</a>.</p>
+  </section>
+
+  <footer>
+    <span>MIT © 2026 Marcai Tecnologia Ltda</span>
+    <span><a href="https://github.com/rafabittt/retake">GitHub</a> · <a href="https://github.com/rafabittt/retake/releases">Releases</a> · <a href="https://github.com/rafabittt/retake/issues">Issues</a></span>
+  </footer>
+</div>
+<script>
+(function () {
+  var root = document.documentElement, key = 'retake-site-lang';
+  function set(l) { root.lang = l; try { localStorage.setItem(key, l); } catch (e) {} }
+  var saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
+  var q = new URLSearchParams(location.search).get('lang');
+  if (q === 'pt' || q === 'en') saved = q === 'pt' ? 'pt-BR' : 'en';
+  set(saved || (/^pt/i.test(navigator.language || '') ? 'pt-BR' : 'en'));
+  document.getElementById('lang').addEventListener('click', function () { set(root.lang === 'pt-BR' ? 'en' : 'pt-BR'); });
+})();
+</script>
+</body>
+</html>

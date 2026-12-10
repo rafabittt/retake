@@ -2,6 +2,7 @@
 
   retake new "Acme launch" ~/Videos/acme      make a project from a folder of videos
   retake start [--share]                       run the server in the background (and the outside link)
+  retake open                                  open your projects in the browser (lets this browser in)
   retake share | unshare                       turn the outside link on / off
   retake link <project>                        the link to send to the client
   retake projects | videos <project>
@@ -12,7 +13,7 @@
   retake serve [--port 8780] [--share]         run the server in this terminal
   retake stop                                  stop the background server and the outside link
   retake mcp                                   MCP server on stdio, for Claude Code and other agents
-  retake service install|uninstall             start Retake when you log in (macOS)
+  retake service install|uninstall             start Retake when you log in (macOS only)
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import webbrowser
 
 from . import __version__, store, tunnel
 
@@ -116,6 +118,9 @@ def print_notes(p: dict, videos: list, status: str, as_json: bool):
 
 
 def service(action: str):
+    if sys.platform != 'darwin':
+        raise store.RetakeError('`retake service` uses launchd, so it is macOS only. On Linux, run `retake serve --share` '
+                                'from a systemd user service or similar.')
     path = os.path.expanduser(f'~/Library/LaunchAgents/{LABEL}.plist')
     if action == 'install':
         pkg_parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -128,7 +133,7 @@ def service(action: str):
                  'StandardErrorPath': os.path.join(tunnel.LOGDIR, 'server.log')}
         subprocess.run(['launchctl', 'bootout', f'gui/{os.getuid()}', path], capture_output=True)
         if running():
-            stop_all()
+            stop_server()     # the tunnel keeps running, so client links keep working
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'wb') as fh:
             plistlib.dump(plist, fh)
@@ -143,11 +148,19 @@ def service(action: str):
         print('installed' if os.path.exists(path) else 'not installed')
 
 
-def stop_all():
-    tunnel.stop()
+def stop_server():
     st = store.jload(tunnel.STATE, {})
     if tunnel.alive(st.get('server_pid')):
         tunnel.with_kill(st['server_pid'])
+        for _ in range(40):
+            if not running():
+                break
+            time.sleep(0.25)
+
+
+def stop_all():
+    tunnel.stop()
+    stop_server()
 
 
 def main(argv=None):
@@ -157,7 +170,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd')
     s = sub.add_parser('serve'); s.add_argument('--port', type=int); s.add_argument('--share', action='store_true')
     s = sub.add_parser('start'); s.add_argument('--share', action='store_true')
-    sub.add_parser('stop'); sub.add_parser('share'); sub.add_parser('unshare'); sub.add_parser('mcp')
+    sub.add_parser('stop'); sub.add_parser('open'); sub.add_parser('share'); sub.add_parser('unshare'); sub.add_parser('mcp')
     s = sub.add_parser('new'); s.add_argument('title'); s.add_argument('folder')
     sub.add_parser('projects')
     s = sub.add_parser('link'); s.add_argument('project')
@@ -186,9 +199,16 @@ def main(argv=None):
             mcp.run()
         elif a.cmd == 'start':
             start_background(a.share)
-            print(f'Retake is running: http://localhost:{port()}/')
+            print(f'Retake is running: http://localhost:{port()}/  (first time in a browser: retake open)')
             if a.share:
                 print(f'Outside link: {tunnel.status()["url"]}')
+        elif a.cmd == 'open':
+            start_background(False)
+            url = f'http://localhost:{port()}/?key={store.owner_key()}'
+            if not webbrowser.open(url):
+                print(f'Open this address in your browser (it is private, do not share it):\n  {url}')
+            else:
+                print('Opened Retake in your browser. That browser can now see your projects.')
         elif a.cmd == 'stop':
             stop_all()
             print('Stopped. No one outside can open the links now.')
