@@ -1,0 +1,62 @@
+/* Grafite design tokens (the Marcai design system). Build only with these variables.
+   Each app has ONE vivid accent color; Retake's is blue #2F6BFF. */
+:root {
+  color-scheme: light dark;
+  /* cor */
+  --bg: #F0F0F3;                       /* fundo da janela */
+  --bg-glow: radial-gradient(1400px 700px at 50% 0%, rgba(255,255,255,.7), transparent 70%); /* clarão branco no topo */
+  --surface: #FFFFFF;                  /* cartão */
+  --fill: rgba(0,0,0,.05);             /* preenchimento discreto: quadradinho de ícone, hover, trilho */
+  --hairline: rgba(0,0,0,.06);         /* borda de 1px */
+  --text: #1D1D1F;
+  --muted: #5E5E63;                    /* texto secundário (contraste 6:1 no cartão) */
+  --faint: #8A8A8F;                    /* só para o que não é essencial (data no canto, unidade) */
+  --ink: #1D1D1F;  --ink-text: #FFFFFF;/* botão principal e item ativo */
+  --accent: #2F6BFF; --accent-text: #FFFFFF; --accent-ink: #1F56E0; /* a cor viva do app; -ink é a versão para texto */
+  --ok: #34C759;  --ok-ink: #17663F;  --ok-bg: #E2F3E9;
+  --bad: #FF3B30; --bad-ink: #B42318; --bad-bg: #FEE9E6;
+  --field-line: color-mix(in srgb, var(--text) 46%, var(--surface)); /* borda de campo de digitar: 3:1 */
+  /* forma */
+  --r-xl: 20px;  /* cartão principal, barra lateral, janela por cima */
+  --r-l: 16px;   /* cartão comum */
+  --r-m: 10px;   /* o que fica dentro do cartão: linha, campo, quadradinho de ícone */
+  --r-s: 6px;    /* etiqueta, tecla */
+  --r-pill: 999px;
+  /* profundidade: curta no conteúdo, longa só no que flutua */
+  --shadow-card: 0 6px 12px rgba(0,0,0,.05);
+  --shadow-card-hover: 0 10px 18px rgba(0,0,0,.10);
+  --shadow-float: 0 12px 24px rgba(0,0,0,.18);
+  /* vidro: só na camada que flutua por cima do conteúdo */
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-fx: blur(26px) saturate(1.5);
+  /* barra lateral: painel escuro nos dois temas */
+  --side-top: #2E2E34; --side-bottom: #1F1F24; --side-w: 252px; --side-inset: 12px;
+  /* espaço (grade de 4) */
+  --gap: 14px; --pad-card: 20px; --pad-page: 24px;
+  /* letra */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --fs-title: 24px; --fs-number: 32px; --fs-body: 15px; --fs-label: 13px; --fs-caption: 12px;
+  --track-tight: -.02em; --track-number: -.027em;
+  /* movimento */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --t-press: 100ms; --t-hover: 150ms; --t-enter: 280ms;
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141416; --bg-glow: none; --surface: #1E1E21; --fill: rgba(255,255,255,.07); --hairline: rgba(255,255,255,.08);
+  --text: #F5F5F7; --muted: #A1A1A8; --faint: #77777D; --ink: #F5F5F7; --ink-text: #1D1D1F;
+  --accent: #4D82FF; --accent-ink: #8CB0FF; --ok-ink: #4CC38A; --ok-bg: #14291F; --bad-ink: #FF8A80; --bad-bg: #3A1A17;
+  --shadow-card: 0 6px 18px rgba(0,0,0,.35); --shadow-card-hover: 0 10px 24px rgba(0,0,0,.5); --shadow-float: 0 12px 24px rgba(0,0,0,.5);
+  --side-top: #232327; --side-bottom: #17171A;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141416; --bg-glow: none; --surface: #1E1E21; --fill: rgba(255,255,255,.07); --hairline: rgba(255,255,255,.08);
+  --text: #F5F5F7; --muted: #A1A1A8; --faint: #77777D; --ink: #F5F5F7; --ink-text: #1D1D1F;
+  --accent: #4D82FF; --accent-ink: #8CB0FF; --ok-ink: #4CC38A; --ok-bg: #14291F; --bad-ink: #FF8A80; --bad-bg: #3A1A17;
+  --shadow-card: 0 6px 18px rgba(0,0,0,.35); --shadow-card-hover: 0 10px 24px rgba(0,0,0,.5); --shadow-float: 0 12px 24px rgba(0,0,0,.5);
+  --side-top: #232327; --side-bottom: #17171A;
+}
+@media (max-width: 900px) { :root { --fs-body: 16px; --pad-page: 16px; } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--surface); --glass-fx: none; } }
+@media (prefers-contrast: more) { :root { --hairline: var(--text); --glass: var(--surface); --glass-fx: none; } }

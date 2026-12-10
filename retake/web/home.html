@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retake</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/grafite.css">
+<link rel="stylesheet" href="/static/review.css">
+<style>
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 var(--pad-page) 64px; }
+  .hero { position: relative; overflow: hidden; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 20px; border-radius: var(--r-xl); }
+  .hero::after { content: ""; position: absolute; width: 260px; height: 260px; right: -70px; bottom: -130px; border-radius: 50%; background: var(--accent); filter: blur(60px); opacity: .2; pointer-events: none; }
+  .hero > * { position: relative; z-index: 1; }
+  .state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .state .dot { width: 10px; height: 10px; }
+  .dot.off { background: var(--faint); }
+  .url { font-size: var(--fs-label); color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
+  .url.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .plist { margin-top: var(--gap); padding: 6px 20px; }
+  .prow { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--hairline); flex-wrap: wrap; }
+  .prow:first-child { border-top: 0; }
+  .prow .grow { flex: 1; min-width: 200px; }
+  .prow .name { font-weight: 600; }
+  .prow .folder { color: var(--muted); font-size: var(--fs-caption); overflow-wrap: anywhere; }
+  .stat { color: var(--muted); font-size: var(--fs-label); display: flex; gap: 12px; flex-wrap: wrap; }
+  .newp { margin-top: var(--gap); }
+  .newp .fields { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-top: 10px; }
+  .newp input { height: 40px; padding: 0 12px; border-radius: var(--r-m); border: 1px solid var(--field-line); background: var(--surface); min-width: 0; }
+  .sign { color: var(--muted); font-size: var(--fs-caption); text-align: center; margin-top: 28px; }
+  @media (max-width: 700px) { .newp .fields { grid-template-columns: 1fr; } }
+</style>
+<!--RETAKE-CONFIG-->
+</head>
+<body>
+<header class="top" style="max-width:1040px">
+  <div class="heading"><div class="eyebrow" id="sub"></div><h1 id="title"></h1></div>
+</header>
+<main class="wrap">
+  <section class="card hero">
+    <div class="grow" style="flex:1;min-width:240px">
+      <div class="state"><span class="dot off" id="dot"></span><span id="stateTxt"></span></div>
+      <div class="url" id="url"></div>
+    </div>
+    <button class="btn primary" id="shareBtn"></button>
+  </section>
+
+  <section class="card plist" id="plist"></section>
+
+  <section class="card newp">
+    <p class="q" id="newQ"></p>
+    <p class="cap" id="newA"></p>
+    <form class="fields" id="newForm">
+      <input id="pTitle" required>
+      <input id="pFolder" required>
+      <button class="btn" type="submit" id="pAdd"></button>
+    </form>
+  </section>
+  <p class="sign" id="sign"></p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const PT = (navigator.language || '').toLowerCase().startsWith('pt');
+  const W = PT ? {
+    sub: 'Só neste computador', title: 'Seus projetos de revisão', on: 'Link de fora ligado', off: 'Link de fora desligado', fixed: 'Endereço fixo',
+    offHelp: 'Ligue para os clientes abrirem os links de qualquer lugar. Este computador precisa ficar ligado.',
+    turnOn: 'Ligar link de fora', turnOff: 'Desligar', turning: 'Ligando… (até 1 minuto)', open: 'Abrir', copy: 'Copiar link', copied: 'Link copiado. Mande para o cliente.',
+    videos: 'vídeos', todo: 'a fazer', check: 'para conferir', none: 'Nenhum projeto ainda.', newQ: 'Novo projeto', newA: 'Um projeto é uma pasta de vídeos. Tudo que entrar nela aparece no link do cliente; reel_v2.mp4 vira a versão 2 de "reel".',
+    pTitle: 'Nome (ex.: Lançamento Acme)', pFolder: 'Pasta dos vídeos (caminho completo)', pAdd: 'Criar projeto', sign: 'um app da', needOn: 'Ligue o link de fora primeiro',
+  } : {
+    sub: 'Only on this computer', title: 'Your review projects', on: 'Outside link on', off: 'Outside link off', fixed: 'Fixed address',
+    offHelp: 'Turn it on so clients can open their links from anywhere. This computer has to stay on.',
+    turnOn: 'Turn on outside link', turnOff: 'Turn off', turning: 'Turning on… (up to a minute)', open: 'Open', copy: 'Copy link', copied: 'Link copied. Send it to the client.',
+    videos: 'videos', todo: 'to do', check: 'to check', none: 'No projects yet.', newQ: 'New project', newA: 'A project is a folder of videos. Everything in it shows up in the client link; reel_v2.mp4 becomes version 2 of "reel".',
+    pTitle: 'Name (e.g. Acme launch)', pFolder: 'Folder with the videos (full path)', pAdd: 'Create project', sign: 'a', needOn: 'Turn on the outside link first',
+  };
+  document.documentElement.lang = PT ? 'pt-BR' : 'en';
+  $('sub').textContent = W.sub; $('title').textContent = W.title; $('newQ').textContent = W.newQ; $('newA').textContent = W.newA;
+  $('pTitle').placeholder = W.pTitle; $('pFolder').placeholder = W.pFolder; $('pAdd').textContent = W.pAdd; $('sign').innerHTML = 'Retake · ' + W.sign + ' <b>Marcaí</b>' + (PT ? '' : ' app');
+  let share = { on: false }, busy = false;
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); };
+  async function api(p, body) { const r = await fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
+  function drawShare() {
+    $('dot').className = 'dot ' + (share.on ? 'ok' : 'off');
+    $('stateTxt').textContent = busy ? W.turning : share.on ? (share.fixed ? W.fixed : W.on) : W.off;
+    $('url').textContent = share.on ? share.url : W.offHelp; $('url').classList.toggle('mono', !!share.on);
+    $('shareBtn').textContent = share.on ? W.turnOff : W.turnOn;
+    $('shareBtn').hidden = !!share.fixed; $('shareBtn').disabled = busy;
+    $('shareBtn').className = 'btn ' + (share.on ? '' : 'primary');
+  }
+  async function load() {
+    const r = await api('/api/projects'); share = r.share; drawShare();
+    const L = $('plist'); L.innerHTML = '';
+    if (!r.projects.length) { L.innerHTML = `<p class="cap" style="padding:14px 0">${W.none}</p>`; return; }
+    for (const p of r.projects) {
+      const row = document.createElement('div'); row.className = 'prow';
+      row.innerHTML = `<div class="grow"><div class="name"></div><div class="folder"></div></div>
+        <div class="stat"><span>${p.videos} ${W.videos}</span>${p.pending ? `<span><i class="dot open"></i> ${p.pending} ${W.todo}</span>` : ''}${p.fixed ? `<span><i class="dot fixed"></i> ${p.fixed} ${W.check}</span>` : ''}</div>
+        <a class="btn small" href="${p.local}" target="_blank" rel="noopener">${W.open}</a><button class="btn small primary">${W.copy}</button>`;
+      row.querySelector('.name').textContent = p.title; row.querySelector('.folder').textContent = p.folder;
+      row.querySelector('button').onclick = async () => {
+        if (!p.link) { toast(W.needOn); return; }
+        try { await navigator.clipboard.writeText(p.link); toast(W.copied); } catch { prompt(W.copy, p.link); }
+      };
+      L.append(row);
+    }
+  }
+  $('shareBtn').onclick = async () => {
+    busy = true; drawShare();
+    try { share = await api('/api/share', { on: !share.on }); } catch (e) { toast(e.message); }
+    busy = false; load();
+  };
+  $('newForm').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api('/api/projects', { title: $('pTitle').value, folder: $('pFolder').value }); $('pTitle').value = ''; $('pFolder').value = ''; load(); }
+    catch (err) { toast(err.message); }
+  };
+  load(); setInterval(() => { if (!document.hidden && !busy) load(); }, 10000);
+})();
+</script>
+</body>
+</html>

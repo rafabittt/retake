@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F0F0F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<title>Retake</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/grafite.css">
+<link rel="stylesheet" href="/static/review.css">
+<!--RETAKE-CONFIG-->
+</head>
+<body>
+<header class="top">
+  <button class="iconbtn" id="back" hidden data-i18n-title="back" aria-label="Back">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <div class="heading">
+    <div class="eyebrow" id="eyebrow">Retake</div>
+    <h1 id="h1"></h1>
+  </div>
+  <span class="spacer"></span>
+  <div class="vers" id="vers" hidden></div>
+  <button class="who" id="whoBtn" hidden></button>
+  <button class="iconbtn" id="helpBtn" data-i18n-title="help" aria-label="Help">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+  </button>
+</header>
+
+<!-- list of videos -->
+<main id="listView" class="page">
+  <p class="lead" id="lead"></p>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="listEmpty" hidden>
+    <div class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z"/></svg></div>
+    <p class="q" data-i18n="emptyListQ"></p>
+    <p class="cap" data-i18n="emptyListA"></p>
+  </div>
+</main>
+
+<!-- one video -->
+<main id="reviewView" class="review" hidden>
+  <section class="player">
+    <div class="stage tool-pin" id="stage">
+      <video id="v" playsinline preload="auto"></video>
+      <video id="v2" playsinline preload="auto" muted hidden></video>
+      <canvas id="ov"></canvas>
+      <div class="wipe" id="wipe" hidden></div>
+      <div class="tag l" id="tagL" hidden></div>
+      <div class="tag r" id="tagR" hidden></div>
+      <div class="wait" id="wait" hidden><span data-i18n="preparing"></span></div>
+    </div>
+
+    <div class="tools" id="tools" role="toolbar">
+      <button class="tb on" data-tool="pin"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4.5"/><path d="M12 14.5V21"/></svg><span data-i18n="tPin"></span></button>
+      <button class="tb" data-tool="pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg><span data-i18n="tPen"></span></button>
+      <button class="tb" data-tool="arrow"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M10 5h9v9"/></svg><span data-i18n="tArrow"></span></button>
+      <button class="tb" data-tool="box"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span data-i18n="tBox"></span></button>
+      <button class="tb" data-tool="circle"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></svg><span data-i18n="tCircle"></span></button>
+      <span class="tsep"></span>
+      <button class="sw on" data-c="#FF4D3A" style="--c:#FF4D3A" data-i18n-title="cRed"></button>
+      <button class="sw" data-c="#FFD23F" style="--c:#FFD23F" data-i18n-title="cYellow"></button>
+      <button class="sw" data-c="#3AD1FF" style="--c:#3AD1FF" data-i18n-title="cBlue"></button>
+      <span class="tsep"></span>
+      <button class="tb icon" id="undo" data-i18n-title="undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    </div>
+
+    <div class="bar">
+      <button class="cbtn play" id="play" data-i18n-title="playPause">
+        <svg id="icPlay" viewBox="0 0 16 16"><path d="M4 2.2v11.6L13.6 8z"/></svg>
+        <svg id="icPause" viewBox="0 0 16 16" hidden><path d="M3.5 2h3.2v12H3.5zM9.3 2h3.2v12H9.3z"/></svg>
+      </button>
+      <div class="seg">
+        <button class="cbtn" id="b1" data-i18n-title="back1s">−1s</button>
+        <button class="cbtn" id="bf" data-i18n-title="back1f">−1f</button>
+        <button class="cbtn" id="ff" data-i18n-title="fwd1f">+1f</button>
+        <button class="cbtn" id="f1" data-i18n-title="fwd1s">+1s</button>
+      </div>
+      <select class="speed" id="speed" data-i18n-title="speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <button class="cbtn" id="loop" data-i18n-title="loop"><svg viewBox="0 0 24 24" class="stroke"><path d="M4 12a8 8 0 0113.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 01-13.7 5.6L4 15"/><path d="M4 20v-5h5"/></svg></button>
+      <div class="tc" id="tc">00:00.00</div>
+    </div>
+    <canvas id="tl"></canvas>
+    <div class="tlhint"><span data-i18n="tlHint"></span><span id="dur"></span></div>
+  </section>
+
+  <aside class="side">
+    <div class="card compose">
+      <textarea id="txt" rows="3" data-i18n-ph="notePh"></textarea>
+      <div class="chips">
+        <button class="pill" id="mA" data-i18n="rangeStart"></button>
+        <button class="pill" id="mB" data-i18n="rangeEnd"></button>
+        <span class="chip" id="rangeChip" hidden></span>
+        <span class="chip" id="drawChip" hidden></span>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="add"><span data-i18n="add"></span> <span class="at" id="addAt"></span></button>
+        <span class="kbdhint"><kbd>⌘</kbd> <kbd>Enter</kbd></span>
+      </div>
+    </div>
+
+    <div class="tour card" id="tour" hidden></div>
+
+    <div class="listhead">
+      <h2 data-i18n="notes"></h2>
+      <span class="count" id="count"></span>
+      <span class="spacer"></span>
+      <div class="tabs" id="filt" role="tablist">
+        <button data-f="pend" class="on" data-i18n="fPending"></button>
+        <button data-f="fixed" data-i18n="fFixed"></button>
+        <button data-f="all" data-i18n="fAll"></button>
+      </div>
+    </div>
+    <button class="btn check" id="tourBtn" hidden></button>
+    <div class="notes" id="notes"></div>
+    <div class="nonotes" id="nonotes"></div>
+  </aside>
+</main>
+
+<!-- name -->
+<div class="sheet" id="nameSheet" hidden>
+  <form class="sheetcard" id="nameForm">
+    <p class="q" data-i18n="nameQ"></p>
+    <p class="cap" data-i18n="nameWhy"></p>
+    <input id="nameIn" maxlength="40" autocomplete="name" data-i18n-ph="namePh" required>
+    <div class="row end"><button class="btn primary" type="submit" data-i18n="continue"></button></div>
+  </form>
+</div>
+
+<!-- help -->
+<div class="sheet" id="helpSheet" hidden>
+  <div class="sheetcard wide">
+    <div class="row"><p class="q" data-i18n="helpTitle"></p><span class="spacer"></span><button class="iconbtn" id="helpClose" data-i18n-title="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <ol class="steps" id="helpSteps"></ol>
+    <table class="keys" id="keys"></table>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/static/review.js"></script>
+</body>
+</html>

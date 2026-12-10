@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+/demo/
+/.claude/
+*.lock
+*.tmp
+
+# private notes for our own agents (has local paths)
+/CLAUDE.md
+/BRIEFING-DEV.md
