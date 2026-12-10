@@ -35,6 +35,16 @@ A nota chega no seu computador como um arquivo simples (JSON), com a foto do qua
 - **cloudflared** para o link de fora. Não precisa se a revisão for só na sua rede ou se você usar seu próprio túnel.
 - Mac ou Linux. `retake service` (ligar junto com o computador) é só no Mac. No Linux, use systemd ou outro gerenciador para rodar `retake serve --share`.
 
+## App para Mac
+
+[Baixe o Retake.dmg](https://github.com/rafabittt/retake/releases/latest/download/Retake.dmg), arraste o Retake para Aplicativos e abra. O painel abre numa janela própria, já como dono, e o Retake fica no Launchpad e no Dock como qualquer outro app.
+
+- Ele roda o mesmo Retake deste repositório (vem dentro do app), então tudo o que está abaixo continua valendo.
+- Se o servidor do Retake já estiver rodando (por exemplo pelo `retake service`), o app só se conecta a ele.
+- Fechar a janela ou sair do app não desliga o servidor, então os links dos clientes continuam funcionando. `retake stop` desliga.
+- Precisa do macOS 13 ou mais novo e do Python 3.9+. Se faltar o Python, o app oferece instalar as ferramentas de linha de comando grátis da Apple. Para miniaturas e o link de fora, rode também `brew install ffmpeg cloudflared`.
+- O seu agente continua usando a linha de comando, então instale ela também (abaixo) se quiser o CLI ou o servidor MCP.
+
 ## Como usar
 
 O jeito mais fácil é pedir ao Claude: *"cria um projeto no Retake com a pasta X e me dá o link do cliente"*.

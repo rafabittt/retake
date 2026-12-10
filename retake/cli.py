@@ -170,7 +170,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd')
     s = sub.add_parser('serve'); s.add_argument('--port', type=int); s.add_argument('--share', action='store_true')
     s = sub.add_parser('start'); s.add_argument('--share', action='store_true')
-    sub.add_parser('stop'); sub.add_parser('open'); sub.add_parser('share'); sub.add_parser('unshare'); sub.add_parser('mcp')
+    sub.add_parser('stop'); s = sub.add_parser('open'); s.add_argument('--print-url', action='store_true', help=argparse.SUPPRESS)
+    sub.add_parser('share'); sub.add_parser('unshare'); sub.add_parser('mcp')
     s = sub.add_parser('new'); s.add_argument('title'); s.add_argument('folder')
     sub.add_parser('projects')
     s = sub.add_parser('link'); s.add_argument('project')
@@ -205,7 +206,9 @@ def main(argv=None):
         elif a.cmd == 'open':
             start_background(False)
             url = f'http://localhost:{port()}/?key={store.owner_key()}'
-            if not webbrowser.open(url):
+            if a.print_url:  # used by the Mac app, which shows the dashboard in its own window
+                print(url)
+            elif not webbrowser.open(url):
                 print(f'Open this address in your browser (it is private, do not share it):\n  {url}')
             else:
                 print('Opened Retake in your browser. That browser can now see your projects.')

@@ -245,9 +245,10 @@ class Handler(BaseHTTPRequestHandler):
                 '<title>Retake</title><body style="font:16px/1.5 -apple-system,system-ui,sans-serif;background:#F0F0F3;'
                 'color:#1D1D1F;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">'
                 '<div><p style="font-weight:600;font-size:20px;margin:0 0 6px">Retake</p>'
-                '<p style="margin:0;color:#5E5E63">To open your projects in this browser, run <code>retake open</code> '
-                'in the Terminal.<br>Para abrir seus projetos neste navegador, rode <code>retake open</code> no Terminal.'
-                '</p></div>')
+                '<p style="margin:0 0 12px;color:#5E5E63">Open the Retake app, or run <code>retake open</code> '
+                'in the Terminal to open your projects in this browser.</p>'
+                '<p style="margin:0;color:#5E5E63">Abra o app Retake, ou rode <code>retake open</code> no Terminal '
+                'para abrir seus projetos neste navegador.</p></div>')
         self.send_bytes(page.encode(), 'text/html; charset=utf-8', 401)
 
     # ------------------------------------------------------------ routing

@@ -256,6 +256,20 @@ class RetakeTest(unittest.TestCase):
         self.assertEqual(st, 403)
 
     # ---------------------------------------------------------------- mcp
+    def test_open_print_url(self):
+        # the Mac app asks for the owner address instead of opening a browser
+        import contextlib
+        import io
+        from retake import cli
+        os.environ['RETAKE_PORT'] = str(self.srv.server_address[1])
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(['open', '--print-url'])
+        finally:
+            del os.environ['RETAKE_PORT']
+        self.assertEqual(out.getvalue().strip(), f'http://localhost:{self.srv.server_address[1]}/?key={store.owner_key()}')
+
     def test_mcp(self):
         r = mcp.handle({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})
         self.assertIn('reply_note', [t['name'] for t in r['tools']])

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "retake-review"
-version = "0.1.1"
+version = "0.2.0"
 description = "Frame-accurate video review between people and AI agents."
 readme = "README.md"
 license = "MIT"
