@@ -197,6 +197,23 @@ class RetakeTest(unittest.TestCase):
         st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete'}, self.owner_cookie())
         self.assertEqual(st, 200)
 
+    def test_owner_marks_fixed_guests_cannot(self):
+        # a human editor (the owner) closes a note from the review page; a client through the link cannot
+        base = f'/p/{self.p["token"]}'
+        tunnel = {'Cf-Connecting-Ip': '1.2.3.7'}
+        st, body = self.req('POST', base + '/api/notes/intro', {'text': 'logo bigger', 'author': 'Ana', 't': 1}, tunnel)
+        nid = json.loads(body)['note']['id']
+        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'fixed', 'author': 'Ana'}, tunnel)
+        self.assertEqual(st, 403)
+        st, body = self.req('POST', f'{base}/api/notes/intro/{nid}',
+                            {'action': 'fixed', 'author': 'Leo', 'text': 'logo 30% bigger'}, self.owner_cookie())
+        self.assertEqual(st, 200)
+        n = json.loads(body)['note']
+        self.assertEqual(n['status'], 'fixed')
+        self.assertEqual(n['fixed_in'], 1)
+        self.assertEqual(n['replies'][-1]['author'], 'Leo')
+        self.assertEqual(n['replies'][-1]['kind'], 'person')
+
     def test_bad_requests_are_400(self):
         base = f'/p/{self.p["token"]}'
         for body in ({'text': 'x', 'author': 'A', 't': 'nan'}, {'text': 'x', 'author': 'A', 'version': 'v9'},
@@ -256,6 +273,20 @@ class RetakeTest(unittest.TestCase):
         self.assertEqual(st, 403)
 
     # ---------------------------------------------------------------- mcp
+    def test_open_print_url(self):
+        # the Mac app asks for the owner address instead of opening a browser
+        import contextlib
+        import io
+        from retake import cli
+        os.environ['RETAKE_PORT'] = str(self.srv.server_address[1])
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(['open', '--print-url'])
+        finally:
+            del os.environ['RETAKE_PORT']
+        self.assertEqual(out.getvalue().strip(), f'http://localhost:{self.srv.server_address[1]}/?key={store.owner_key()}')
+
     def test_mcp(self):
         r = mcp.handle({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})
         self.assertIn('reply_note', [t['name'] for t in r['tools']])

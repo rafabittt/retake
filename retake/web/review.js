@@ -18,7 +18,7 @@
       nameQ: 'What is your name?', nameWhy: 'It shows on your notes, so the editor knows who asked.', namePh: 'Your name', continue: 'Continue',
       helpTitle: 'How it works', frame: 'frame', range: 'range', drawing: 'drawing', drawings: 'drawings', point: 'point', remove: 'Remove',
       s_open: 'Open', s_fixed: 'Fixed, check it', s_approved: 'Approved', s_still_there: 'Still there',
-      approve: 'Approve', stillThere: 'Still there', reopen: 'Reopen', reply: 'Reply', send: 'Send', replyPh: 'Write a reply',
+      approve: 'Approve', stillThere: 'Still there', markFixed: 'Mark fixed', reopen: 'Reopen', reply: 'Reply', send: 'Send', replyPh: 'Write a reply',
       checkFixes: (n) => `Check ${n} fix${n === 1 ? '' : 'es'}`, checking: (i, n) => `Checking fix ${i} of ${n}`, playHere: 'Play here', skip: 'Skip', stop: 'Stop', compareAB: 'Before ⇄ now',
       pendingOf: (p, n) => `${p} to do of ${n}`, noNotes: 'No notes yet. Pause where something should change, tap the video to mark the spot, write and add.', noneHere: 'No notes in this filter.',
       writeFirst: 'Write the note first', saved: 'Saved. The editor already has it.', notSaved: 'Not saved: the link stopped working. Tell the person who sent it.', imageFailed: 'Note saved, but not the picture of the frame',
@@ -40,7 +40,7 @@
       nameQ: 'Qual é o seu nome?', nameWhy: 'Ele aparece nas suas notas, para quem edita saber quem pediu.', namePh: 'Seu nome', continue: 'Continuar',
       helpTitle: 'Como funciona', frame: 'quadro', range: 'trecho', drawing: 'desenho', drawings: 'desenhos', point: 'ponto', remove: 'Tirar',
       s_open: 'Aberta', s_fixed: 'Corrigida, confira', s_approved: 'Aprovada', s_still_there: 'Ainda está lá',
-      approve: 'Aprovar', stillThere: 'Ainda está lá', reopen: 'Reabrir', reply: 'Responder', send: 'Enviar', replyPh: 'Escreva uma resposta',
+      approve: 'Aprovar', stillThere: 'Ainda está lá', markFixed: 'Marcar corrigida', reopen: 'Reabrir', reply: 'Responder', send: 'Enviar', replyPh: 'Escreva uma resposta',
       checkFixes: (n) => `Conferir ${n} correç${n === 1 ? 'ão' : 'ões'}`, checking: (i, n) => `Conferindo correção ${i} de ${n}`, playHere: 'Tocar aqui', skip: 'Pular', stop: 'Sair', compareAB: 'Antes ⇄ agora',
       pendingOf: (p, n) => `${p} a fazer de ${n}`, noNotes: 'Nenhuma nota ainda. Pause onde algo deve mudar, toque no vídeo para marcar o lugar, escreva e adicione.', noneHere: 'Nenhuma nota neste filtro.',
       writeFirst: 'Escreva a nota primeiro', saved: 'Salvo. Quem edita já recebeu.', notSaved: 'Não salvou: o link parou de funcionar. Avise quem mandou.', imageFailed: 'A nota foi salva, mas a foto do quadro não',
@@ -497,6 +497,8 @@
       const mk = (label, fn, cls = 'btn small') => { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; acts.append(b); };
       if (n.status === 'fixed') { mk(W.approve, () => act(n, { action: 'status', status: 'approved' }), 'btn small primary'); mk(W.stillThere, () => act(n, { action: 'status', status: 'still_there' })); }
       else if (n.status === 'approved' || n.status === 'still_there') mk(W.reopen, () => act(n, { action: 'status', status: 'open' }), 'btn small ghost');
+      // the owner (a human editor) closes the loop here; agents use the CLI / MCP
+      if (CFG.owner && (n.status === 'open' || n.status === 'still_there')) mk(W.markFixed, () => act(n, { action: 'fixed', version: video.latest }), 'btn small primary');
       mk(W.reply, () => openReply(n, body), 'btn small ghost');
       body.append(acts);
       d.querySelector('.t').onclick = (e) => { e.stopPropagation(); goNote(n); };

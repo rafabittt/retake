@@ -245,9 +245,10 @@ class Handler(BaseHTTPRequestHandler):
                 '<title>Retake</title><body style="font:16px/1.5 -apple-system,system-ui,sans-serif;background:#F0F0F3;'
                 'color:#1D1D1F;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">'
                 '<div><p style="font-weight:600;font-size:20px;margin:0 0 6px">Retake</p>'
-                '<p style="margin:0;color:#5E5E63">To open your projects in this browser, run <code>retake open</code> '
-                'in the Terminal.<br>Para abrir seus projetos neste navegador, rode <code>retake open</code> no Terminal.'
-                '</p></div>')
+                '<p style="margin:0 0 12px;color:#5E5E63">Open the Retake app, or run <code>retake open</code> '
+                'in the Terminal to open your projects in this browser.</p>'
+                '<p style="margin:0;color:#5E5E63">Abra o app Retake, ou rode <code>retake open</code> no Terminal '
+                'para abrir seus projetos neste navegador.</p></div>')
         self.send_bytes(page.encode(), 'text/html; charset=utf-8', 401)
 
     # ------------------------------------------------------------ routing
@@ -381,6 +382,13 @@ class Handler(BaseHTTPRequestHandler):
                 if st not in ('approved', 'still_there', 'open'):
                     raise store.RetakeError('Invalid status.')
                 n = store.set_status(p, vid, nid, st, author=author, comment=str(data.get('comment') or ''))
+            elif action == 'fixed':
+                # a person editing the video (the owner, e.g. a human editor) marks the note fixed; clients cannot
+                if not owner:
+                    return self.fail('Only the owner can mark a note fixed.', 403)
+                ver = data.get('version')
+                n = store.reply_note(p, vid, nid, text=str(data.get('text') or ''), author=author or 'Editor',
+                                     fixed=True, fixed_in=int(ver) if str(ver or '').isdigit() else None, kind='person')
             elif action == 'reply':
                 if not author:
                     raise store.RetakeError('Missing author name.')

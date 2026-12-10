@@ -45,6 +45,16 @@ Video feedback in words is slow and vague ("the thing near the start, on the lef
 - **cloudflared** for the outside link. Not needed if you only review on your own network or bring your own tunnel.
 - macOS or Linux. `retake service` (start at login) is macOS only. On Linux, use systemd or any process manager to run `retake serve --share`.
 
+## Mac app
+
+[Download Retake.dmg](https://github.com/rafabittt/retake/releases/latest/download/Retake.dmg), drag Retake to Applications and open it. Your dashboard opens in its own window, already signed in as the owner, and Retake lives in Launchpad and the Dock like any other app.
+
+- It runs the same Retake that is in this repository (bundled inside the app), so everything below still applies.
+- If a Retake server is already running (for example from `retake service`), the app just connects to it.
+- Closing the window or quitting the app does not stop the server, so client links keep working. `retake stop` stops it.
+- Needs macOS 13 or newer and Python 3.9+. If Python is missing, the app offers to install Apple's free command line tools. For thumbnails and the outside link, also `brew install ffmpeg cloudflared`.
+- Your agent still uses the command line, so install it too (below) if you want the CLI or the MCP server.
+
 ## Quick start
 
 ```bash
@@ -63,6 +73,16 @@ No pipx? `git clone https://github.com/rafabittt/retake && cd retake` and use `b
 `retake open` signs your browser in as the owner and opens the dashboard, where you see your projects, turn the outside link on or off and copy links. Do it once per browser.
 
 To try it without real footage: `scripts/make-demo.sh && retake new "Demo" demo`.
+
+## For human editors
+
+You do not need an AI agent. If you edit in CapCut, Premiere, Final Cut or anything else:
+
+1. Make a project for the folder you export to, and send the client link.
+2. Export the cut into that folder as `name_v1.mp4` (long videos are fine; big files get a light copy for review).
+3. Open the project in Retake. Each note shows the time, the frame and the drawing; click it to jump there.
+4. Fix it in your editor, export `name_v2.mp4` into the same folder, and press **Mark fixed** on each note (you can also reply).
+5. The client sees v2 in the same link, compares it with v1 and approves each fix, or says it is still there.
 
 ## For agents
 
@@ -166,6 +186,8 @@ python3 -m unittest discover -s tests
 ```
 
 The whole app is `retake/` (Python) and `retake/web/` (one page, no build step). The interface follows the Grafite design system (`retake/web/grafite.css`).
+
+The Mac app is `mac/`: a small Swift window (AppKit + WebKit, no dependencies) that bundles `retake/`, runs `python3 -m retake open --print-url` and shows the dashboard. `mac/build.sh` builds `mac/Retake.app`; `mac/release.sh` makes the notarized DMG.
 
 ## License
 

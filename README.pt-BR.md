@@ -35,6 +35,16 @@ A nota chega no seu computador como um arquivo simples (JSON), com a foto do qua
 - **cloudflared** para o link de fora. Não precisa se a revisão for só na sua rede ou se você usar seu próprio túnel.
 - Mac ou Linux. `retake service` (ligar junto com o computador) é só no Mac. No Linux, use systemd ou outro gerenciador para rodar `retake serve --share`.
 
+## App para Mac
+
+[Baixe o Retake.dmg](https://github.com/rafabittt/retake/releases/latest/download/Retake.dmg), arraste o Retake para Aplicativos e abra. O painel abre numa janela própria, já como dono, e o Retake fica no Launchpad e no Dock como qualquer outro app.
+
+- Ele roda o mesmo Retake deste repositório (vem dentro do app), então tudo o que está abaixo continua valendo.
+- Se o servidor do Retake já estiver rodando (por exemplo pelo `retake service`), o app só se conecta a ele.
+- Fechar a janela ou sair do app não desliga o servidor, então os links dos clientes continuam funcionando. `retake stop` desliga.
+- Precisa do macOS 13 ou mais novo e do Python 3.9+. Se faltar o Python, o app oferece instalar as ferramentas de linha de comando grátis da Apple. Para miniaturas e o link de fora, rode também `brew install ffmpeg cloudflared`.
+- O seu agente continua usando a linha de comando, então instale ela também (abaixo) se quiser o CLI ou o servidor MCP.
+
 ## Como usar
 
 O jeito mais fácil é pedir ao Claude: *"cria um projeto no Retake com a pasta X e me dá o link do cliente"*.
@@ -72,6 +82,16 @@ O Retake está no [PyPI](https://pypi.org/project/retake-review/) como `retake-r
 Sem pipx: `git clone https://github.com/rafabittt/retake`, entre na pasta e use `bin/retake` no lugar de `retake`.
 
 Para testar sem vídeo de verdade: `scripts/make-demo.sh` e depois `retake new "Demo" demo`.
+
+## Para editores de vídeo (sem IA)
+
+Não precisa de agente de IA. Se você edita no CapCut, Premiere, Final Cut ou outro programa:
+
+1. Crie um projeto com a pasta para onde você exporta e mande o link para o cliente.
+2. Exporte o corte nessa pasta como `nome_v1.mp4` (vídeos longos funcionam; arquivos grandes ganham uma cópia leve para a revisão).
+3. Abra o projeto no Retake. Cada nota mostra o tempo, o quadro e o desenho; clique nela para ir até lá.
+4. Ajuste no seu editor, exporte `nome_v2.mp4` na mesma pasta e aperte **Marcar corrigida** em cada nota (dá para responder também).
+5. O cliente vê a v2 no mesmo link, compara com a v1 e aprova cada ajuste, ou diz que ainda está lá.
 
 ## Para o agente
 
