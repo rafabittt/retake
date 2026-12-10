@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retake: revisão de vídeo grátis com o cliente e o agente de IA</title>
-<meta name="description" content="Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link e o seu agente de IA (Claude Code ou outro) lê a nota, corrige o vídeo e responde.">
+<meta name="description" content="Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link; seu agente de IA lê a nota, corrige o vídeo e responde.">
 <link rel="canonical" href="https://rafabittt.github.io/retake/pt/">
 <link rel="alternate" hreflang="en" href="https://rafabittt.github.io/retake/">
 <link rel="alternate" hreflang="pt-BR" href="https://rafabittt.github.io/retake/pt/">
@@ -14,14 +14,16 @@
 <meta property="og:url" content="https://rafabittt.github.io/retake/pt/">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Retake: revisão de vídeo quadro a quadro com o cliente e o agente de IA">
-<meta property="og:description" content="Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link e o seu agente de IA (Claude Code ou outro) lê a nota, corrige o vídeo e responde.">
+<meta property="og:description" content="Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link; seu agente de IA lê a nota, corrige o vídeo e responde.">
 <meta property="og:image" content="https://rafabittt.github.io/retake/og-pt.png">
+<meta property="og:image:alt" content="Retake: revisão de vídeo em que o cliente marca o quadro e o seu agente de IA corrige. Grátis e open source, macOS e Linux, ao lado da página de revisão de um vídeo de demonstração">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Retake: revisão de vídeo quadro a quadro com o cliente e o agente de IA">
-<meta name="twitter:description" content="Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link e o seu agente de IA (Claude Code ou outro) lê a nota, corrige o vídeo e responde.">
+<meta name="twitter:description" content="Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link; seu agente de IA lê a nota, corrige o vídeo e responde.">
 <meta name="twitter:image" content="https://rafabittt.github.io/retake/og-pt.png">
+<meta name="twitter:image:alt" content="Retake: revisão de vídeo em que o cliente marca o quadro e o seu agente de IA corrige. Grátis e open source, macOS e Linux, ao lado da página de revisão de um vídeo de demonstração">
 <link rel="icon" href="../icon.svg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Retake", "softwareVersion": "0.1.1", "author": {"@type": "Person", "name": "Rafael Bittencourt", "url": "https://github.com/rafabittt"}, "isAccessibleForFree": true, "operatingSystem": "macOS, Linux", "applicationCategory": "MultimediaApplication", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Revisão de vídeo grátis e open source: o cliente marca o quadro exato por um link e o seu agente de IA (Claude Code ou outro) lê a nota, corrige o vídeo e responde.", "url": "https://rafabittt.github.io/retake/pt/", "downloadUrl": "https://pypi.org/project/retake-review/", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/rafabittt/retake", "softwareRequirements": "Python 3.9+, ffmpeg, cloudflared", "featureList": ["Notas no quadro exato, com um link por cliente", "Ponto, caneta, seta, caixa, círculo e trecho no quadro", "Quadro a quadro, câmera lenta e onda do áudio", "Notas em JSON com a foto do quadro, para agentes de IA", "Comando de terminal e servidor MCP", "Versões com comparação antes / depois", "Roda no seu computador"], "screenshot": "https://rafabittt.github.io/retake/review-desktop.png", "image": "https://rafabittt.github.io/retake/og-pt.png", "inLanguage": "pt-BR", "sameAs": ["https://github.com/rafabittt/retake", "https://pypi.org/project/retake-review/"]}, {"@type": "FAQPage", "inLanguage": "pt-BR", "mainEntity": [{"@type": "Question", "name": "Como instalo o Retake?", "acceptedAnswer": {"@type": "Answer", "text": "Rode pipx install retake-review (pip install retake-review também funciona) e depois use o comando retake. No Mac, instale antes o ffmpeg e o cloudflared pelo Homebrew."}}, {"@type": "Question", "name": "O Retake é grátis?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O Retake é grátis e open source, com licença MIT. Ele só precisa do Python 3.9 ou mais novo, do ffmpeg e do cloudflared."}}, {"@type": "Question", "name": "O cliente precisa de conta ou de app?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O cliente abre um link, inclusive no celular, digita o nome, pausa o vídeo e deixa notas no quadro exato. Sem conta e sem instalar nada."}}, {"@type": "Question", "name": "Meus vídeos são enviados para algum serviço de revisão?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O Retake roda no seu computador e os vídeos ficam no seu disco. O cliente chega por um túnel grátis da Cloudflare ou pelo seu próprio domínio, então o computador precisa estar ligado para o link abrir."}}, {"@type": "Question", "name": "Quais agentes de IA funcionam com o Retake?", "acceptedAnswer": {"@type": "Answer", "text": "O Claude Code ou qualquer outro agente. As notas são arquivos JSON ao lado do vídeo, com a foto do quadro, e o Retake tem comando de terminal e servidor MCP. O agente pode responder e marcar como corrigida; só pessoas aprovam."}}, {"@type": "Question", "name": "Em quais sistemas ele funciona?", "acceptedAnswer": {"@type": "Answer", "text": "macOS e Linux, com Python 3.9 ou mais novo. Abrir junto com o login pelo retake service só funciona no macOS."}}]}]}</script>
 <style>
@@ -103,7 +105,7 @@ footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var
       <a class="btn primary" href="#install"><span>Instalar</span></a>
       <a class="btn secondary" href="https://github.com/rafabittt/retake"><span>Ver no GitHub</span></a>
     </div>
-    <p class="meta"><span>Versão mais nova</span>: <a href="https://github.com/rafabittt/retake/releases/latest">v0.1.1</a> · <span>Grátis e de código aberto (MIT)</span> · macOS &amp; Linux</p>
+    <p class="meta"><span>Versão mais nova</span>: <a href="https://github.com/rafabittt/retake/releases/latest" data-version>v0.1.1</a> · <span>Grátis e de código aberto (MIT)</span> · macOS &amp; Linux</p>
   </div>
 
   <div class="shots">
@@ -171,5 +173,6 @@ retake link acme-launch</code></pre>
     <span><a href="https://github.com/rafabittt/retake">GitHub</a> · <a href="https://github.com/rafabittt/retake/releases">Releases</a> · <a href="https://github.com/rafabittt/retake/issues">Issues</a></span>
   </footer>
 </div>
+<script>fetch("https://api.github.com/repos/rafabittt/retake/releases/latest").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var v = d && d.tag_name; if (v) document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = v.charAt(0) === "v" ? v : "v" + v; }); }).catch(function () {});</script>
 </body>
 </html>

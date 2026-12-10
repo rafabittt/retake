@@ -1,6 +1,8 @@
 # Retake
 
-**Revisão de vídeo quadro a quadro entre pessoas e agentes de IA.**
+**Revisão de vídeo quadro a quadro, grátis e open source, entre clientes e agentes de IA.**
+
+Site: https://rafabittt.github.io/retake/pt/
 
 [English](README.md)
 
