@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retake: free video review tool for clients and AI agents</title>
-<meta name="description" content="Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.">
+<meta name="description" content="Free, open-source video review: your client marks the exact frame from one link; your AI agent reads the note, fixes the video and replies.">
 <link rel="canonical" href="https://rafabittt.github.io/retake/">
 <link rel="alternate" hreflang="en" href="https://rafabittt.github.io/retake/">
 <link rel="alternate" hreflang="pt-BR" href="https://rafabittt.github.io/retake/pt/">
@@ -14,14 +14,16 @@
 <meta property="og:url" content="https://rafabittt.github.io/retake/">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Retake: frame-accurate video review for clients and AI agents">
-<meta property="og:description" content="Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.">
+<meta property="og:description" content="Free, open-source video review: your client marks the exact frame from one link; your AI agent reads the note, fixes the video and replies.">
 <meta property="og:image" content="https://rafabittt.github.io/retake/og.png">
+<meta property="og:image:alt" content="Retake: video review where your client marks the frame and your AI agent fixes it. Free and open source, macOS and Linux, next to the review page of a demo video">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Retake: frame-accurate video review for clients and AI agents">
-<meta name="twitter:description" content="Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.">
+<meta name="twitter:description" content="Free, open-source video review: your client marks the exact frame from one link; your AI agent reads the note, fixes the video and replies.">
 <meta name="twitter:image" content="https://rafabittt.github.io/retake/og.png">
+<meta name="twitter:image:alt" content="Retake: video review where your client marks the frame and your AI agent fixes it. Free and open source, macOS and Linux, next to the review page of a demo video">
 <link rel="icon" href="icon.svg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Retake", "softwareVersion": "0.1.1", "author": {"@type": "Person", "name": "Rafael Bittencourt", "url": "https://github.com/rafabittt"}, "isAccessibleForFree": true, "operatingSystem": "macOS, Linux", "applicationCategory": "MultimediaApplication", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free, open-source video review: your client marks the exact frame from one link, and your AI agent (Claude Code or any other) reads the note, fixes the video and replies.", "url": "https://rafabittt.github.io/retake/", "downloadUrl": "https://pypi.org/project/retake-review/", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/rafabittt/retake", "softwareRequirements": "Python 3.9+, ffmpeg, cloudflared", "featureList": ["Frame-accurate notes from one link per client", "Pin, pen, arrow, box, circle and time range on the frame", "Frame-by-frame stepping, slow motion and waveform", "Notes as JSON with a frame image, for AI agents", "CLI and MCP server", "Versions with a before / after comparison", "Runs on your own computer"], "screenshot": "https://rafabittt.github.io/retake/review-desktop.png", "image": "https://rafabittt.github.io/retake/og.png", "inLanguage": "en", "sameAs": ["https://github.com/rafabittt/retake", "https://pypi.org/project/retake-review/"]}, {"@type": "FAQPage", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "How do I install Retake?", "acceptedAnswer": {"@type": "Answer", "text": "Run pipx install retake-review (pip install retake-review also works), then use the retake command. On a Mac, install ffmpeg and cloudflared with Homebrew first."}}, {"@type": "Question", "name": "Is Retake free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Retake is free and open source under the MIT license. It needs only the Python 3.9+ standard library, plus ffmpeg and cloudflared."}}, {"@type": "Question", "name": "Does my client need an account or an app?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your client opens one link, on a phone too, types their name, pauses the video and leaves notes on the exact frame. No account, no install."}}, {"@type": "Question", "name": "Are my videos uploaded to a review service?", "acceptedAnswer": {"@type": "Answer", "text": "No. Retake runs on your computer and your footage stays on your disk. Clients reach it through a free Cloudflare quick tunnel or your own domain, so the computer has to be on for the link to open."}}, {"@type": "Question", "name": "Which AI agents work with Retake?", "acceptedAnswer": {"@type": "Answer", "text": "Claude Code or any other agent. Notes are JSON files next to the video, with a picture of the frame, and Retake has a CLI and an MCP server. Agents can reply and mark notes fixed; only people approve."}}, {"@type": "Question", "name": "Which systems does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "macOS and Linux, with Python 3.9 or newer. Starting at login with retake service is macOS only."}}]}]}</script>
 <style>
@@ -103,7 +105,7 @@ footer { border-top: 1px solid var(--hairline); padding: 24px 0 40px; color: var
       <a class="btn primary" href="#install"><span>Install</span></a>
       <a class="btn secondary" href="https://github.com/rafabittt/retake"><span>View on GitHub</span></a>
     </div>
-    <p class="meta"><span>Latest version</span>: <a href="https://github.com/rafabittt/retake/releases/latest">v0.1.1</a> · <span>Free and open source (MIT)</span> · macOS &amp; Linux</p>
+    <p class="meta"><span>Latest version</span>: <a href="https://github.com/rafabittt/retake/releases/latest" data-version>v0.1.1</a> · <span>Free and open source (MIT)</span> · macOS &amp; Linux</p>
   </div>
 
   <div class="shots">
@@ -172,5 +174,6 @@ retake link acme-launch</code></pre>
   </footer>
 </div>
 <script>if (new URLSearchParams(location.search).get("lang") === "pt") location.replace("pt/");</script>
+<script>fetch("https://api.github.com/repos/rafabittt/retake/releases/latest").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var v = d && d.tag_name; if (v) document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = v.charAt(0) === "v" ? v : "v" + v; }); }).catch(function () {});</script>
 </body>
 </html>

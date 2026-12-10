@@ -1,6 +1,8 @@
 # Retake
 
-**Frame-accurate video review between people and AI agents.**
+**Free, open-source, frame-accurate video review between clients and AI agents.**
+
+Website: https://rafabittt.github.io/retake/
 
 [Português](https://github.com/rafabittt/retake/blob/main/README.pt-BR.md)
 
