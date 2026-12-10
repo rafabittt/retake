@@ -382,6 +382,13 @@ class Handler(BaseHTTPRequestHandler):
                 if st not in ('approved', 'still_there', 'open'):
                     raise store.RetakeError('Invalid status.')
                 n = store.set_status(p, vid, nid, st, author=author, comment=str(data.get('comment') or ''))
+            elif action == 'fixed':
+                # a person editing the video (the owner, e.g. a human editor) marks the note fixed; clients cannot
+                if not owner:
+                    return self.fail('Only the owner can mark a note fixed.', 403)
+                ver = data.get('version')
+                n = store.reply_note(p, vid, nid, text=str(data.get('text') or ''), author=author or 'Editor',
+                                     fixed=True, fixed_in=int(ver) if str(ver or '').isdigit() else None, kind='person')
             elif action == 'reply':
                 if not author:
                     raise store.RetakeError('Missing author name.')

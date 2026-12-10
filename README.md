@@ -74,6 +74,16 @@ No pipx? `git clone https://github.com/rafabittt/retake && cd retake` and use `b
 
 To try it without real footage: `scripts/make-demo.sh && retake new "Demo" demo`.
 
+## For human editors
+
+You do not need an AI agent. If you edit in CapCut, Premiere, Final Cut or anything else:
+
+1. Make a project for the folder you export to, and send the client link.
+2. Export the cut into that folder as `name_v1.mp4` (long videos are fine; big files get a light copy for review).
+3. Open the project in Retake. Each note shows the time, the frame and the drawing; click it to jump there.
+4. Fix it in your editor, export `name_v2.mp4` into the same folder, and press **Mark fixed** on each note (you can also reply).
+5. The client sees v2 in the same link, compares it with v1 and approves each fix, or says it is still there.
+
 ## For agents
 
 Notes live in `<project folder>/review/<video>.json`:

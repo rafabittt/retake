@@ -197,6 +197,23 @@ class RetakeTest(unittest.TestCase):
         st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'delete'}, self.owner_cookie())
         self.assertEqual(st, 200)
 
+    def test_owner_marks_fixed_guests_cannot(self):
+        # a human editor (the owner) closes a note from the review page; a client through the link cannot
+        base = f'/p/{self.p["token"]}'
+        tunnel = {'Cf-Connecting-Ip': '1.2.3.7'}
+        st, body = self.req('POST', base + '/api/notes/intro', {'text': 'logo bigger', 'author': 'Ana', 't': 1}, tunnel)
+        nid = json.loads(body)['note']['id']
+        st, _ = self.req('POST', f'{base}/api/notes/intro/{nid}', {'action': 'fixed', 'author': 'Ana'}, tunnel)
+        self.assertEqual(st, 403)
+        st, body = self.req('POST', f'{base}/api/notes/intro/{nid}',
+                            {'action': 'fixed', 'author': 'Leo', 'text': 'logo 30% bigger'}, self.owner_cookie())
+        self.assertEqual(st, 200)
+        n = json.loads(body)['note']
+        self.assertEqual(n['status'], 'fixed')
+        self.assertEqual(n['fixed_in'], 1)
+        self.assertEqual(n['replies'][-1]['author'], 'Leo')
+        self.assertEqual(n['replies'][-1]['kind'], 'person')
+
     def test_bad_requests_are_400(self):
         base = f'/p/{self.p["token"]}'
         for body in ({'text': 'x', 'author': 'A', 't': 'nan'}, {'text': 'x', 'author': 'A', 'version': 'v9'},

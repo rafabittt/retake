@@ -83,6 +83,16 @@ Sem pipx: `git clone https://github.com/rafabittt/retake`, entre na pasta e use 
 
 Para testar sem vídeo de verdade: `scripts/make-demo.sh` e depois `retake new "Demo" demo`.
 
+## Para editores de vídeo (sem IA)
+
+Não precisa de agente de IA. Se você edita no CapCut, Premiere, Final Cut ou outro programa:
+
+1. Crie um projeto com a pasta para onde você exporta e mande o link para o cliente.
+2. Exporte o corte nessa pasta como `nome_v1.mp4` (vídeos longos funcionam; arquivos grandes ganham uma cópia leve para a revisão).
+3. Abra o projeto no Retake. Cada nota mostra o tempo, o quadro e o desenho; clique nela para ir até lá.
+4. Ajuste no seu editor, exporte `nome_v2.mp4` na mesma pasta e aperte **Marcar corrigida** em cada nota (dá para responder também).
+5. O cliente vê a v2 no mesmo link, compara com a v1 e aprova cada ajuste, ou diz que ainda está lá.
+
 ## Para o agente
 
 As notas ficam em `<pasta do projeto>/review/<vídeo>.json`, com a foto de cada quadro em `review/<vídeo>/note_<n>.jpg`. Comandos principais:
