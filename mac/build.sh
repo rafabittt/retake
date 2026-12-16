@@ -15,8 +15,9 @@ BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
 
 APP="Retake.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/engine"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/engine" "$APP/Contents/Frameworks"
 cp "$BIN_DIR/Retake" "$APP/Contents/MacOS/Retake"
+cp -R "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/"   # automatic updates
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # the engine: Python sources and the web page only (no caches)
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '.DS_Store' ../retake "$APP/Contents/Resources/engine/"
@@ -42,14 +43,27 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Marcai Tecnologia Ltda · MIT · by rafabittt</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>SUFeedURL</key><string>https://raw.githubusercontent.com/rafabittt/retake/main/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>U720P9Se8j8/B6uOB9bgcYPEDhVDnmdTXoo1Gou2D5Y=</string>
+  <key>SUEnableAutomaticChecks</key><true/>
+  <key>SUAllowsPackageUpdates</key><false/>
 </dict>
 </plist>
 PLIST
 
+FW="$APP/Contents/Frameworks/Sparkle.framework"
 if [[ -n "${SIGN_ID:-}" ]]; then
-  codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP"
+  # distribution: sign inside out, with Hardened Runtime and a timestamp (needed for notarization)
+  OPTS=(--force --options runtime --timestamp --sign "$SIGN_ID")
+  codesign "${OPTS[@]}" "$FW/Versions/B/XPCServices/Installer.xpc"
+  codesign "${OPTS[@]}" --preserve-metadata=entitlements "$FW/Versions/B/XPCServices/Downloader.xpc"
+  codesign "${OPTS[@]}" "$FW/Versions/B/Autoupdate"
+  codesign "${OPTS[@]}" "$FW/Versions/B/Updater.app"
+  codesign "${OPTS[@]}" "$FW"
+  codesign "${OPTS[@]}" "$APP"
   codesign --verify --deep --strict "$APP"
 else
+  codesign --force --deep --sign - "$FW" >/dev/null
   codesign --force --sign - "$APP" >/dev/null
 fi
 echo "Built: $(pwd)/$APP ($VERSION, build $BUILD)"

@@ -4,6 +4,7 @@
 // Quitting the app does not stop the server, so client links keep working.
 
 import AppKit
+import Sparkle
 import WebKit
 
 let isPT = Locale.preferredLanguages.first?.lowercased().hasPrefix("pt") ?? false
@@ -191,6 +192,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     private var windows: [WebWindow] = []
     private var ownerURL: URL?
     var port: Int? { ownerURL?.port }
+    /// Updates through Sparkle: reads appcast.xml on GitHub and checks by itself once a day.
+    private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     private lazy var configuration: WKWebViewConfiguration = {
         let c = WKWebViewConfiguration()
         c.websiteDataStore = .default()
@@ -219,6 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
+        StarPrompt.noteLaunch()
         let w = newWindow(configuration: configuration, autosave: "RetakeMain")
         w.web.loadHTMLString(Self.loadingPage, baseURL: nil)
         w.show()
@@ -249,6 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 case .success(let url):
                     self.ownerURL = url
                     w.web.load(URLRequest(url: url))
+                    StarPrompt.showIfDue()
                 case .failure(let error):
                     self.showError(error, in: w)
                 }
@@ -357,6 +362,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         _ = submenu("Retake", [
             item(tr("About Retake", "Sobre o Retake"), #selector(about(_:)), target: self),
+            item(tr("Check for Updates…", "Procurar Atualizações…"),
+                 #selector(SPUStandardUpdaterController.checkForUpdates(_:)), target: updater),
             .separator(),
             item(tr("Hide Retake", "Ocultar Retake"), #selector(NSApplication.hide(_:)), "h"),
             item(tr("Hide Others", "Ocultar Outros"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
