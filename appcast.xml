@@ -5,5 +5,25 @@
     <link>https://github.com/rafabittt/retake</link>
     <description>Retake updates</description>
     <language>en</language>
+    <item>
+      <title>Retake 0.3.0</title>
+      <pubDate>Wed, 16 Dec 2026 14:40:06 GMT</pubDate>
+      <sparkle:version>300</sparkle:version>
+      <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/rafabittt/retake/releases/tag/v0.3.0</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<h3>Retake 0.3.0</h3>
+<ul>
+<li><b>Automatic updates.</b> The Mac app now checks for new versions by itself once a day, and you can check any time in <b>Retake &gt; Check for Updates…</b>. Updates are signed and download, install and relaunch in one click.</li>
+<li><b>A star on GitHub.</b> Once in a while, the app asks if you'd like to star Retake on GitHub. It never asks on your first day, at most once a day, and never again after you star it or choose <b>Don't ask again</b>.</li>
+</ul>
+<h3>Em português</h3>
+<ul>
+<li><b>Atualizações automáticas.</b> O app do Mac procura versões novas sozinho uma vez por dia, e você pode procurar quando quiser em <b>Retake &gt; Procurar Atualizações…</b>.</li>
+<li><b>Uma estrela no GitHub.</b> De vez em quando o app pergunta se você quer dar uma estrela no Retake. Nunca no primeiro dia, no máximo uma vez por dia, e nunca mais depois que você der a estrela ou escolher <b>Não perguntar de novo</b>.</li>
+</ul>
+]]></description>
+      <enclosure url="https://github.com/rafabittt/retake/releases/download/v0.3.0/Retake.dmg" length="1609462" type="application/octet-stream" sparkle:edSignature="UhCVzS9J6htsyTzHknMB0X4cjMJd6wq11i+y3WIYVJYBU77540UBCjcoHsL02McIxqH5H9woelXhQqrUgBkLDA=="/>
+    </item>
   </channel>
 </rss>
