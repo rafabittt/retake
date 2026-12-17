@@ -6,6 +6,20 @@
     <description>Retake updates</description>
     <language>en</language>
     <item>
+      <title>Retake 0.4.2</title>
+      <pubDate>Thu, 17 Dec 2026 12:21:49 GMT</pubDate>
+      <sparkle:version>402</sparkle:version>
+      <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/rafabittt/retake/releases/tag/v0.4.2</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<h2>Retake 0.4.2</h2>
+<ul>
+<li>The Retake logo and name now show at the top of your projects page and of the client review page, so it's always clear which app is open.</li>
+</ul>
+]]></description>
+      <enclosure url="https://github.com/rafabittt/retake/releases/download/v0.4.2/Retake.dmg" length="1643755" type="application/octet-stream" sparkle:edSignature="PVfvSgQyk1oPOCwlvz2RJCnvCPi3iREhIwY5eQRSrjPRkPQgqcrlHQW3dTZzgrONpO4InLIw2Fq2zoRT6S3kCg=="/>
+    </item>
+    <item>
       <title>Retake 0.4.1</title>
       <pubDate>Thu, 17 Dec 2026 03:01:56 GMT</pubDate>
       <sparkle:version>401</sparkle:version>
