@@ -13,10 +13,10 @@ kbd { font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; background: var(--
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 
 /* ---------- header ---------- */
-.top { display: flex; align-items: center; gap: 12px; max-width: 1320px; margin: 0 auto; padding: 18px var(--pad-page) 6px; padding-top: max(18px, env(safe-area-inset-top)); }
+.top { display: flex; align-items: center; gap: 12px; max-width: 1320px; margin: 0 auto; padding: 24px var(--pad-page) 10px; padding-top: max(24px, env(safe-area-inset-top)); }
 .heading { min-width: 0; }
-.eyebrow { color: var(--muted); font-size: var(--fs-caption); font-weight: 500; }
-h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: var(--track-tight); line-height: 1.15; overflow-wrap: anywhere; }
+.eyebrow { color: var(--muted); font-size: var(--fs-caption); font-weight: 500; margin-bottom: 2px; }
+h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: var(--track-tight); line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
 .iconbtn { width: 40px; height: 40px; flex: none; border-radius: var(--r-pill); display: grid; place-items: center; color: var(--muted); background: var(--surface); border: 1px solid var(--hairline); transition: transform var(--t-press) var(--ease-out), color var(--t-hover) var(--ease-out); }
 .iconbtn:hover { color: var(--text); }
 .iconbtn:active { transform: scale(.96); }
@@ -35,8 +35,8 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: va
 .cmp.on { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* ---------- list of videos ---------- */
-.page { max-width: 1320px; margin: 0 auto; padding: 6px var(--pad-page) 64px; }
-.lead { color: var(--muted); margin: 0 0 18px; font-size: var(--fs-label); }
+.page { max-width: 1320px; margin: 0 auto; padding: 4px var(--pad-page) 64px; }
+.lead { color: var(--muted); margin: 0 0 24px; font-size: var(--fs-label); max-width: 68ch; text-wrap: pretty; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--gap); }
 .vcard { text-align: left; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-l); box-shadow: var(--shadow-card); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
 .vcard:hover { box-shadow: var(--shadow-card-hover); border-color: color-mix(in srgb, var(--text) 12%, transparent); }
@@ -45,14 +45,14 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: va
 .vcard .badge { position: absolute; left: 10px; top: 10px; font-size: var(--fs-caption); font-weight: 600; padding: 3px 8px; border-radius: var(--r-pill); background: var(--glass); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); color: var(--text); }
 .vcard .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; }
 .vcard .title { font-weight: 600; overflow-wrap: anywhere; }
-.vcard .meta { color: var(--muted); font-size: var(--fs-caption); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.vcard .meta { color: var(--muted); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .dot.open { background: var(--accent); } .dot.fixed { background: var(--ink); } .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
 .empty { text-align: center; padding: 64px 16px; }
 .empty .tile, .tile { width: 48px; height: 48px; border-radius: var(--r-m); background: var(--fill); display: grid; place-items: center; color: var(--muted); margin: 0 auto 12px; }
 .tile svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .q { font-size: 17px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; }
-.cap { color: var(--muted); font-size: var(--fs-label); margin: 0; }
+.cap { color: var(--muted); font-size: var(--fs-label); margin: 0; text-wrap: pretty; }
 
 /* ---------- review: player + notes ---------- */
 .review { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; max-width: 1320px; margin: 0 auto; padding: 8px var(--pad-page) 64px; align-items: start; }
@@ -112,8 +112,11 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: va
 .chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
 .row.end { justify-content: flex-end; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--hairline); background: var(--surface); font-weight: 600; transition: transform var(--t-press) var(--ease-out), background var(--t-hover) var(--ease-out); }
-.btn:active { transform: scale(.97); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--hairline); background: var(--surface); font-weight: 600; transition: transform var(--t-press) var(--ease-out), background var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out); }
+.btn:hover { border-color: color-mix(in srgb, var(--text) 16%, transparent); }
+.btn.primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
 .btn { text-decoration: none; color: inherit; }
 .btn.primary { background: var(--ink); color: var(--ink-text); border-color: transparent; }
 .btn.small { min-height: 32px; padding: 0 12px; font-size: var(--fs-label); }

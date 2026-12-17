@@ -1,0 +1,17 @@
+#!/bin/sh
+# The `retake` command inside Retake.app (Contents/Resources/bin/retake).
+# AI agents connect with:  /Applications/Retake.app/Contents/Resources/bin/retake mcp
+# Runs the Python engine bundled next to it, with the first Python 3.9+ on this Mac.
+ENGINE="$(cd "$(dirname "$0")/../engine" && pwd)"
+PY=""
+for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+  # /usr/bin/python3 is only real when Apple's developer tools are installed (otherwise it opens an install window)
+  if [ "$c" = /usr/bin/python3 ] && ! /usr/bin/xcode-select -p >/dev/null 2>&1; then continue; fi
+  if [ -x "$c" ] && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null; then PY="$c"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "retake: Python 3.9 or newer is needed. Open Retake.app once: it offers to install it." >&2
+  exit 1
+fi
+PATH="/opt/homebrew/bin:/usr/local/bin:${PATH:-/usr/bin:/bin:/usr/sbin:/sbin}" \
+PYTHONPATH="$ENGINE" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 exec "$PY" -m retake "$@"

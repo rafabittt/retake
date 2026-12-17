@@ -53,7 +53,8 @@ Video feedback in words is slow and vague ("the thing near the start, on the lef
 - If a Retake server is already running (for example from `retake service`), the app just connects to it.
 - Closing the window or quitting the app does not stop the server, so client links keep working. `retake stop` stops it.
 - Needs macOS 13 or newer and Python 3.9+. If Python is missing, the app offers to install Apple's free command line tools. For thumbnails and the outside link, also `brew install ffmpeg cloudflared`.
-- Your agent still uses the command line, so install it too (below) if you want the CLI or the MCP server.
+- **Connect Claude** (Retake menu, or the card at the bottom of the dashboard) adds Retake to Claude Code and the Claude app in one click, using the copy inside the app. Then just ask Claude: "make a review link with the videos in ~/Renders/Acme".
+- For the `retake` command in Terminal, install the CLI too (below).
 
 ## Quick start
 
@@ -115,13 +116,28 @@ retake status acme-launch reel 3 open
 
 ### MCP server
 
+Your agent runs Retake without touching its window: it creates projects, makes client links (turning on the outside link by itself) and works through the notes.
+
 ```bash
-claude mcp add retake -- retake mcp
+claude mcp add --scope user retake -- retake mcp
 ```
 
-From a clone instead of pipx: `claude mcp add retake -- /path/to/retake/bin/retake mcp`.
+From a clone instead of pipx: `claude mcp add --scope user retake -- /path/to/retake/bin/retake mcp`. With the Mac app, use **Retake › Connect Claude…** instead (it also sets up the Claude app).
 
-Tools: `list_projects`, `list_notes`, `get_note` (returns the frame picture as an image), `reply_note`, `set_note_status`, `publish_version`, `get_link`. Agents can mark notes fixed; only people approve.
+Tools:
+
+| Tool | What it does |
+| --- | --- |
+| `create_project` | Makes a project from a folder of videos (optionally copies or moves files in) and returns the client link |
+| `get_link` | Client link of a project; turns the outside link on if needed |
+| `new_link` | Replaces a leaked link (the old one stops working) |
+| `sharing_status` | Is the server up, is the outside link on, which address |
+| `list_projects` | Projects with open notes and their links |
+| `list_notes`, `get_note` | Notes to do; `get_note` returns the frame picture as an image |
+| `reply_note`, `set_note_status` | Answer a note, mark it fixed |
+| `publish_version` | Adds a new render as the next version |
+
+Agents can mark notes fixed; only people approve.
 
 ## Hosting
 

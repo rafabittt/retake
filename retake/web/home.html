@@ -8,25 +8,34 @@
 <link rel="stylesheet" href="/static/grafite.css">
 <link rel="stylesheet" href="/static/review.css">
 <style>
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 var(--pad-page) 64px; }
-  .hero { position: relative; overflow: hidden; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 20px; border-radius: var(--r-xl); }
-  .hero::after { content: ""; position: absolute; width: 260px; height: 260px; right: -70px; bottom: -130px; border-radius: 50%; background: var(--accent); filter: blur(60px); opacity: .2; pointer-events: none; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 22px var(--pad-page) 64px; }
+  .wrap > .card { padding: var(--pad-card); }
+  .wrap > .card + .card { margin-top: var(--gap); }
+  .hero { position: relative; overflow: hidden; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border-radius: var(--r-xl); }
+  .hero::after { content: ""; position: absolute; width: 420px; height: 300px; right: -140px; top: -170px; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent); pointer-events: none; }
   .hero > * { position: relative; z-index: 1; }
   .state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
   .state .dot { width: 10px; height: 10px; }
   .dot.off { background: var(--faint); }
   .url { font-size: var(--fs-label); color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
   .url.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-  .plist { margin-top: var(--gap); padding: 6px 20px; }
+  .wrap > .plist { padding-top: 4px; padding-bottom: 4px; }
   .prow { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--hairline); flex-wrap: wrap; }
   .prow:first-child { border-top: 0; }
   .prow .grow { flex: 1; min-width: 200px; }
   .prow .name { font-weight: 600; }
   .prow .folder { color: var(--muted); font-size: var(--fs-caption); overflow-wrap: anywhere; }
-  .stat { color: var(--muted); font-size: var(--fs-label); display: flex; gap: 12px; flex-wrap: wrap; }
-  .newp { margin-top: var(--gap); }
-  .newp .fields { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-top: 10px; }
+  .stat { color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .stat .dot { margin-right: 2px; }
+  .newp .fields { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-top: 14px; }
   .newp input { height: 40px; padding: 0 12px; border-radius: var(--r-m); border: 1px solid var(--field-line); background: var(--surface); min-width: 0; }
+  .agent { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .agent .tile { margin: 0; flex: none; width: 40px; height: 40px; }
+  .agent .tile svg { width: 20px; height: 20px; }
+  .agent .grow { flex: 1; min-width: 240px; }
+  .agent .q { margin-bottom: 2px; }
+  .cmd { display: flex; align-items: center; gap: 8px; margin-top: 12px; width: 100%; }
+  .cmd code { flex: 1; min-width: 0; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--fill); border-radius: var(--r-m); padding: 9px 12px; overflow-x: auto; white-space: nowrap; }
   .sign { color: var(--muted); font-size: var(--fs-caption); text-align: center; margin-top: 28px; }
   .sign a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 700px) { .newp .fields { grid-template-columns: 1fr; } }
@@ -57,6 +66,13 @@
       <button class="btn" type="submit" id="pAdd"></button>
     </form>
   </section>
+
+  <section class="card agent" id="agent">
+    <div class="tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+    <div class="grow"><p class="q" id="agQ"></p><p class="cap" id="agA"></p></div>
+    <button class="btn" id="agBtn" hidden></button>
+    <div class="cmd" id="agCmd" hidden><code id="agCode"></code><button class="btn small" id="agCopy"></button></div>
+  </section>
   <p class="sign">Retake · by <a href="https://github.com/rafabittt" target="_blank" rel="noopener" title="GitHub">rafabittt</a></p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -69,18 +85,31 @@
     sub: 'Só neste computador', title: 'Seus projetos de revisão', on: 'Link de fora ligado', off: 'Link de fora desligado', fixed: 'Endereço fixo',
     offHelp: 'Ligue para os clientes abrirem os links de qualquer lugar. Este computador precisa ficar ligado.',
     turnOn: 'Ligar link de fora', turnOff: 'Desligar', turning: 'Ligando… (até 1 minuto)', open: 'Abrir', copy: 'Copiar link', copied: 'Link copiado. Mande para o cliente.',
-    videos: 'vídeos', todo: 'a fazer', check: 'para conferir', none: 'Nenhum projeto ainda.', newQ: 'Novo projeto', newA: 'Um projeto é uma pasta de vídeos. Tudo que entrar nela aparece no link do cliente; reel_v2.mp4 vira a versão 2 de "reel".',
+    video: 'vídeo', videos: 'vídeos', todo: 'a fazer', check: 'para conferir', none: 'Nenhum projeto ainda.', newQ: 'Novo projeto', newA: 'Um projeto é uma pasta de vídeos. Tudo que entrar nela aparece no link do cliente; reel_v2.mp4 vira a versão 2 de "reel".',
     pTitle: 'Nome (ex.: Lançamento Acme)', pFolder: 'Pasta dos vídeos (caminho completo)', pAdd: 'Criar projeto', needOn: 'Ligue o link de fora primeiro',
+    agQ: 'Deixe o Claude cuidar disso', agA: 'Conecte o Claude e peça em palavras: "cria um link de revisão com os vídeos desta pasta". Ele também lê e responde as notas do cliente.',
+    agBtn: 'Conectar o Claude', agCopy: 'Copiar', agCopied: 'Comando copiado. Cole no Terminal.',
   } : {
     sub: 'Only on this computer', title: 'Your review projects', on: 'Outside link on', off: 'Outside link off', fixed: 'Fixed address',
     offHelp: 'Turn it on so clients can open their links from anywhere. This computer has to stay on.',
     turnOn: 'Turn on outside link', turnOff: 'Turn off', turning: 'Turning on… (up to a minute)', open: 'Open', copy: 'Copy link', copied: 'Link copied. Send it to the client.',
-    videos: 'videos', todo: 'to do', check: 'to check', none: 'No projects yet.', newQ: 'New project', newA: 'A project is a folder of videos. Everything in it shows up in the client link; reel_v2.mp4 becomes version 2 of "reel".',
+    video: 'video', videos: 'videos', todo: 'to do', check: 'to check', none: 'No projects yet.', newQ: 'New project', newA: 'A project is a folder of videos. Everything in it shows up in the client link; reel_v2.mp4 becomes version 2 of "reel".',
     pTitle: 'Name (e.g. Acme launch)', pFolder: 'Folder with the videos (full path)', pAdd: 'Create project', needOn: 'Turn on the outside link first',
+    agQ: 'Let Claude handle it', agA: 'Connect Claude and just ask: "make a review link with the videos in this folder". It also reads and answers client notes.',
+    agBtn: 'Connect Claude', agCopy: 'Copy', agCopied: 'Command copied. Paste it in Terminal.',
   };
   document.documentElement.lang = PT ? 'pt-BR' : 'en';
   $('sub').textContent = W.sub; $('title').textContent = W.title; $('newQ').textContent = W.newQ; $('newA').textContent = W.newA;
   $('pTitle').placeholder = W.pTitle; $('pFolder').placeholder = W.pFolder; $('pAdd').textContent = W.pAdd;
+  $('agQ').textContent = W.agQ; $('agA').textContent = W.agA;
+  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.retake;
+  const mcpCmd = (window.RETAKE && window.RETAKE.mcp) || 'retake mcp';
+  if (native) { $('agBtn').hidden = false; $('agBtn').textContent = W.agBtn; $('agBtn').onclick = () => native.postMessage('connectAgents'); }
+  else {
+    const cmd = 'claude mcp add --scope user retake -- ' + mcpCmd;
+    $('agCmd').hidden = false; $('agCode').textContent = cmd; $('agCopy').textContent = W.agCopy;
+    $('agCopy').onclick = async () => { try { await navigator.clipboard.writeText(cmd); toast(W.agCopied); } catch { prompt(W.agCopy, cmd); } };
+  }
   let share = { on: false }, busy = false;
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); };
   async function api(p, body) { const r = await fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
@@ -99,7 +128,7 @@
     for (const p of r.projects) {
       const row = document.createElement('div'); row.className = 'prow';
       row.innerHTML = `<div class="grow"><div class="name"></div><div class="folder"></div></div>
-        <div class="stat"><span>${esc(p.videos)} ${esc(W.videos)}</span>${p.pending ? `<span><i class="dot open"></i> ${esc(p.pending)} ${esc(W.todo)}</span>` : ''}${p.fixed ? `<span><i class="dot fixed"></i> ${esc(p.fixed)} ${esc(W.check)}</span>` : ''}</div>
+        <div class="stat"><span>${esc(p.videos)} ${esc(p.videos === 1 ? W.video : W.videos)}</span>${p.pending ? `<span><i class="dot open"></i> ${esc(p.pending)} ${esc(W.todo)}</span>` : ''}${p.fixed ? `<span><i class="dot fixed"></i> ${esc(p.fixed)} ${esc(W.check)}</span>` : ''}</div>
         <a class="btn small" href="${esc(p.local)}" target="_blank" rel="noopener">${esc(W.open)}</a><button class="btn small primary">${esc(W.copy)}</button>`;
       row.querySelector('.name').textContent = p.title; row.querySelector('.folder').textContent = p.folder;
       row.querySelector('button').onclick = async () => {

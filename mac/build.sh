@@ -22,6 +22,9 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # the engine: Python sources and the web page only (no caches)
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '.DS_Store' ../retake "$APP/Contents/Resources/engine/"
 cp ../LICENSE "$APP/Contents/Resources/LICENSE"
+# the `retake` command for AI agents (MCP): Contents/Resources/bin/retake mcp
+mkdir -p "$APP/Contents/Resources/bin"
+install -m 755 Resources/retake "$APP/Contents/Resources/bin/retake"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
