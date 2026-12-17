@@ -6,6 +6,20 @@
     <description>Retake updates</description>
     <language>en</language>
     <item>
+      <title>Retake 0.4.1</title>
+      <pubDate>Thu, 17 Dec 2026 03:01:56 GMT</pubDate>
+      <sparkle:version>401</sparkle:version>
+      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/rafabittt/retake/releases/tag/v0.4.1</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<h2>Retake 0.4.1</h2>
+<ul>
+<li><b>New logo:</b> a speech bubble with a blue play button, a comment on a video. Same icon in the Dock, the review pages and the site.</li>
+</ul>
+]]></description>
+      <enclosure url="https://github.com/rafabittt/retake/releases/download/v0.4.1/Retake.dmg" length="1643366" type="application/octet-stream" sparkle:edSignature="JE34fVgvLT9Y/e2S3I0Udn9HWh7zhG+r9Xs3J6NmnF4Pw+WA59lCcaO6mRvko3nEnEiQpePtv0Puovj6vYqtCA=="/>
+    </item>
+    <item>
       <title>Retake 0.4.0</title>
       <pubDate>Thu, 17 Dec 2026 02:51:06 GMT</pubDate>
       <sparkle:version>400</sparkle:version>
