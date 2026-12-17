@@ -120,7 +120,7 @@
 
   async function loadProject() {
     project = await api('/api/project');
-    $('eyebrow').textContent = 'Retake';
+    $('eyebrow').innerHTML = '<b>Retake</b>';
     document.title = `${project.title} · Retake`;
     return project;
   }
