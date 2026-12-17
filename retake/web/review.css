@@ -15,6 +15,9 @@ kbd { font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; background: var(--
 /* ---------- header ---------- */
 .top { display: flex; align-items: center; gap: 12px; max-width: 1320px; margin: 0 auto; padding: 24px var(--pad-page) 10px; padding-top: max(24px, env(safe-area-inset-top)); }
 .heading { min-width: 0; }
+.mark { width: 40px; height: 40px; flex: none; border-radius: 10px; display: block; }
+.mark img { width: 100%; height: 100%; display: block; }
+.eyebrow b { color: var(--text); font-weight: 600; }
 .eyebrow { color: var(--muted); font-size: var(--fs-caption); font-weight: 500; margin-bottom: 2px; }
 h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: var(--track-tight); line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
 .iconbtn { width: 40px; height: 40px; flex: none; border-radius: var(--r-pill); display: grid; place-items: center; color: var(--muted); background: var(--surface); border: 1px solid var(--hairline); transition: transform var(--t-press) var(--ease-out), color var(--t-hover) var(--ease-out); }
@@ -188,6 +191,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 600; letter-spacing: va
   .x { opacity: 1; }
   .kbdhint { display: none; }
   .top { flex-wrap: wrap; row-gap: 10px; }
+  #back:not([hidden]) ~ .mark { display: none; }
   .vers { order: 5; width: 100%; justify-content: space-between; }
 }
 @media (max-width: 560px) {
