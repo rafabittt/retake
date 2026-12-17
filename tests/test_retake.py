@@ -296,6 +296,44 @@ class RetakeTest(unittest.TestCase):
         r = mcp.handle({'id': 3, 'method': 'tools/call', 'params': {'name': 'set_note_status', 'arguments': {'project': self.p['id'], 'video': 'reel', 'note': n['id'], 'status': 'approved'}}})
         self.assertTrue(r['isError'])
 
+    def test_mcp_links(self):
+        # agents make a project and get its link without clicking the app
+        def call(name, **args):
+            r = mcp.handle({'id': 9, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}})
+            return r['isError'], r['content'][0]['text']
+        folder = os.path.join(TMP, 'for-breno')
+        err, txt = call('create_project', title='For review', folder=folder,
+                        files=[os.path.join(self.folder, 'intro.mp4')], share=False)
+        self.assertFalse(err, txt)
+        info = json.loads(txt)
+        self.assertEqual(info['copied'], ['intro.mp4'])
+        self.assertTrue(os.path.isfile(os.path.join(self.folder, 'intro.mp4')))   # copied, not moved
+        self.assertEqual(info['videos'], ['intro'])
+        self.assertIsNone(info['client_link'])
+        p = store.get_project(info['project'])
+        self.assertIn(p['token'], info['local_link'])
+        # same folder again: the same project, not an error
+        err, txt = call('create_project', title='Again', folder=folder, share=False)
+        self.assertFalse(err, txt)
+        self.assertEqual(json.loads(txt)['project'], p['id'])
+        self.assertTrue(json.loads(txt)['already_existed'])
+        # links show up in list_projects; get_link without sharing gives the local one
+        err, txt = call('list_projects')
+        self.assertIn(p['token'], txt)
+        err, txt = call('get_link', project=p['id'], share=False)
+        self.assertEqual(json.loads(txt)['local_link'], info['local_link'])
+        # a new link replaces the old token
+        err, txt = call('new_link', project=p['id'])
+        self.assertFalse(err, txt)
+        self.assertNotEqual(store.get_project(p['id'])['token'], p['token'])
+        # bad input is a tool error, never a crash
+        err, txt = call('create_project', title='x', folder='relative/path', share=False)
+        self.assertTrue(err)
+        err, txt = call('create_project', title='x', folder=os.path.join(TMP, 'nope'), files=['/etc/hosts'], share=False)
+        self.assertTrue(err)
+        self.assertFalse(os.path.exists(os.path.join(TMP, 'nope')))
+        store.update_project(p['id'], active=False)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -288,6 +288,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     // "Choose folder…" in the dashboard
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.body as? String == "connectAgents" {
+            return AgentConnect.present(over: message.webView?.window)
+        }
         guard message.body as? String == "pickFolder", let web = message.webView,
               let window = web.window else { return }
         let panel = NSOpenPanel()
@@ -327,6 +330,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let ownerURL { NSWorkspace.shared.open(ownerURL) }
     }
 
+    @objc func connectAgents(_ sender: Any?) { AgentConnect.present(over: NSApp.keyWindow) }
+
     @objc func openRepo(_ sender: Any?) { NSWorkspace.shared.open(repoURL) }
     @objc func openSite(_ sender: Any?) { NSWorkspace.shared.open(siteURL) }
 
@@ -364,6 +369,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item(tr("About Retake", "Sobre o Retake"), #selector(about(_:)), target: self),
             item(tr("Check for Updates…", "Procurar Atualizações…"),
                  #selector(SPUStandardUpdaterController.checkForUpdates(_:)), target: updater),
+            .separator(),
+            item(tr("Connect Claude…", "Conectar o Claude…"), #selector(connectAgents(_:)), target: self),
             .separator(),
             item(tr("Hide Retake", "Ocultar Retake"), #selector(NSApplication.hide(_:)), "h"),
             item(tr("Hide Others", "Ocultar Outros"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),

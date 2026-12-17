@@ -23,7 +23,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import media, store, tunnel
+from . import mcp, media, store, tunnel
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
 DEFAULT_PORT = 8780
@@ -287,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.is_owner():
             return self.fail('Run `retake open` on this computer.', 401)
         if path in ('/', '/index.html'):
-            return self.page('home.html', {'port': self.port})
+            return self.page('home.html', {'port': self.port, 'mcp': mcp.command()})
         if path == '/api/projects':
             outside = tunnel.status()
             items = [project_payload(p, outside['url']) for p in store.load_projects().values() if p.get('active', True)]

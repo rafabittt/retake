@@ -43,7 +43,8 @@ A nota chega no seu computador como um arquivo simples (JSON), com a foto do qua
 - Se o servidor do Retake já estiver rodando (por exemplo pelo `retake service`), o app só se conecta a ele.
 - Fechar a janela ou sair do app não desliga o servidor, então os links dos clientes continuam funcionando. `retake stop` desliga.
 - Precisa do macOS 13 ou mais novo e do Python 3.9+. Se faltar o Python, o app oferece instalar as ferramentas de linha de comando grátis da Apple. Para miniaturas e o link de fora, rode também `brew install ffmpeg cloudflared`.
-- O seu agente continua usando a linha de comando, então instale ela também (abaixo) se quiser o CLI ou o servidor MCP.
+- **Conectar o Claude** (menu Retake, ou o cartão no fim do painel) liga o Retake ao Claude Code e ao app do Claude com um clique. Depois é só pedir ao Claude: "cria um link de revisão com os vídeos de ~/Renders/Acme".
+- Para usar o comando `retake` no Terminal, instale também o CLI (abaixo).
 
 ## Como usar
 
@@ -103,15 +104,15 @@ retake reply lancamento-acme reel 3 "Aumentei o logo em 30%" --fixed --as Claude
 retake publish ~/renders/reel.mp4 --project lancamento-acme --video reel    # vira reel_v3.mp4
 ```
 
-Servidor MCP para o Claude Code:
+Servidor MCP: o seu agente controla o Retake sem mexer na janela. Ele cria projetos, gera o link do cliente (liga o link de fora sozinho) e trabalha nas notas.
 
 ```bash
-claude mcp add retake -- retake mcp
+claude mcp add --scope user retake -- retake mcp
 ```
 
-Se instalou pelo git clone: `claude mcp add retake -- /caminho/para/retake/bin/retake mcp`.
+Se instalou pelo git clone: `claude mcp add --scope user retake -- /caminho/para/retake/bin/retake mcp`. Com o app do Mac, use **Retake › Conectar o Claude…** (ele configura também o app do Claude).
 
-O agente pode marcar como corrigida; só pessoa aprova.
+Ferramentas: `create_project` (projeto a partir de uma pasta, já com o link), `get_link`, `new_link` (troca um link vazado), `sharing_status`, `list_projects`, `list_notes`, `get_note`, `reply_note`, `set_note_status`, `publish_version`. O agente pode marcar como corrigida; só pessoa aprova.
 
 ## Onde roda
 

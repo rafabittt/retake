@@ -8,6 +8,8 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shlex
+import shutil
 import sys
 import traceback
 
@@ -16,6 +18,10 @@ from . import __version__, store, tunnel
 PROTOCOL = '2025-06-18'
 
 INSTRUCTIONS = (
+    'Retake is a video review app on this computer. You control it fully with these tools: never click its window. '
+    'To send videos to someone for review: create_project with a folder (and optionally files to copy in), or use an '
+    'existing project, then get_link and send that link; the outside link turns on by itself. new_link replaces a '
+    'link that leaked (the old one stops working). '
     'Retake holds review notes that people (clients, teammates) left on video frames. Typical loop: '
     '1) list_notes to see what is open; 2) get_note to read one note with the picture of the frame '
     '(the drawing shows exactly what they mean; pin/drawing coordinates are 0..1 of the frame, frame numbers are exact); '
@@ -26,8 +32,21 @@ INSTRUCTIONS = (
 S = {'type': 'string'}
 I = {'type': 'integer'}
 TOOLS = [
-    {'name': 'list_projects', 'description': 'List review projects with their videos and how many notes are open.',
+    {'name': 'list_projects',
+     'description': 'List review projects with their videos, how many notes are open, and their links '
+                    '(client link is null while the outside link is off; get_link turns it on).',
      'inputSchema': {'type': 'object', 'properties': {}}},
+    {'name': 'create_project',
+     'description': 'Make a review project from a folder of videos and return the link to send for review. '
+                    'Everything in the folder shows up in the link; reel_v2.mp4 becomes version 2 of "reel". '
+                    'Give `files` (absolute paths) to copy videos into the folder first; the folder is created if '
+                    'needed. If the folder already is a project, returns that project. share=false keeps the '
+                    'outside link off (only the local link).',
+     'inputSchema': {'type': 'object', 'required': ['title', 'folder'],
+                     'properties': {'title': S, 'folder': {'type': 'string', 'description': 'absolute path'},
+                                    'files': {'type': 'array', 'items': S, 'description': 'videos to copy in'},
+                                    'move': {'type': 'boolean', 'description': 'move the files instead of copying'},
+                                    'share': {'type': 'boolean'}}}},
     {'name': 'list_notes',
      'description': 'List notes of a project (optionally one video). status: todo (open + still_there, default), '
                     'open, fixed, approved, still_there or all. Each note has time, exact frame, the version it was '
@@ -52,9 +71,63 @@ TOOLS = [
      'inputSchema': {'type': 'object', 'required': ['project', 'file'],
                      'properties': {'project': S, 'file': {'type': 'string', 'description': 'absolute path'},
                                     'video': S, 'move': {'type': 'boolean'}}}},
-    {'name': 'get_link', 'description': 'The link to send to the client for a project (needs the outside link on).',
+    {'name': 'get_link',
+     'description': 'The link to send to the reviewer for a project. Starts Retake and turns on the outside link '
+                    'if needed (can take up to a minute). share=false only returns the local link.',
+     'inputSchema': {'type': 'object', 'required': ['project'], 'properties': {'project': S, 'share': {'type': 'boolean'}}}},
+    {'name': 'new_link',
+     'description': 'Replace a project\'s secret link with a new one. The old link stops working at once, so only '
+                    'do this when the person asks or the link leaked.',
      'inputSchema': {'type': 'object', 'required': ['project'], 'properties': {'project': S}}},
+    {'name': 'sharing_status', 'description': 'Is Retake running here, and is the outside link on (with its address)?',
+     'inputSchema': {'type': 'object', 'properties': {}}},
 ]
+
+
+def _links(p: dict, share: bool) -> dict:
+    """Local and client links of a project. share=True starts the server and the outside link when they are off."""
+    from . import cli
+    if share:
+        cli.start_background(share=True)
+    l = cli.links(p)
+    out = {'project': p['id'], 'title': p['title'], 'folder': p['folder'], 'local_link': l['local'],
+           'client_link': l['outside']}
+    if not l['outside']:
+        out['note'] = 'Outside link is off: this link only opens on this computer.'
+    elif not tunnel.status().get('fixed'):
+        out['note'] = 'Send client_link. Its address changes if the outside link restarts (for example after a reboot).'
+    return out
+
+
+def _copy_in(folder: str, files: list, move: bool) -> list:
+    folder = os.path.realpath(os.path.expanduser(folder))
+    srcs = []
+    for f in files:
+        src = os.path.realpath(os.path.expanduser(str(f)))
+        if not os.path.isfile(src) or not src.lower().endswith(store.VIDEO_EXT):
+            raise store.RetakeError(f'Not a video file: {src}')
+        dest = os.path.join(folder, os.path.basename(src))
+        if os.path.exists(dest) and not os.path.samefile(src, dest):
+            raise store.RetakeError(f'Already exists: {dest}')
+        srcs.append((src, dest))
+    os.makedirs(folder, exist_ok=True)
+    done = []
+    for src, dest in srcs:
+        if src != dest:
+            (shutil.move if move else shutil.copy2)(src, dest)
+        done.append(os.path.basename(dest))
+    return done
+
+
+def command() -> str:
+    """How an agent starts this Retake's MCP server (shown in the dashboard and the Mac app)."""
+    pkg_parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if pkg_parent.endswith('.app/Contents/Resources/engine'):
+        return shlex.quote(os.path.join(os.path.dirname(pkg_parent), 'bin', 'retake')) + ' mcp'
+    wrapper = os.path.join(pkg_parent, 'bin', 'retake')
+    if os.path.isfile(wrapper):
+        return f'{shlex.quote(wrapper)} mcp'
+    return 'retake mcp' if shutil.which('retake') else 'python3 -m retake mcp'
 
 
 def _note_out(p, vid, n):
@@ -76,8 +149,34 @@ def call(name: str, a: dict):
                              'versions': [{'v': x['v'], 'file': os.path.join(p['folder'], x['file']), 'fps': x.get('fps'),
                                            'duration': x.get('duration'), 'size': [x.get('width'), x.get('height')]}
                                           for x in v['versions']]})
-            out.append({'id': p['id'], 'title': p['title'], 'folder': p['folder'], 'videos': vids})
-        return [{'type': 'text', 'text': json.dumps(out, ensure_ascii=False, indent=1)}]
+            l = _links(p, share=False)
+            out.append({'id': p['id'], 'title': p['title'], 'folder': p['folder'], 'local_link': l['local_link'],
+                        'client_link': l['client_link'], 'videos': vids})
+        return [{'type': 'text', 'text': json.dumps(out, ensure_ascii=False, indent=1) if out else
+                 'No projects yet. Use create_project with a folder of videos.'}]
+    if name == 'create_project':
+        folder = os.path.realpath(os.path.expanduser(str(a.get('folder') or '')))
+        if not os.path.isabs(str(a.get('folder') or '')) and not str(a.get('folder') or '').startswith('~'):
+            raise store.RetakeError('folder must be an absolute path.')
+        added = _copy_in(folder, a['files'], bool(a.get('move'))) if a.get('files') else []
+        p = next((x for x in store.load_projects().values() if x['folder'] == folder), None)
+        existed = bool(p)
+        if p and not p.get('active', True):
+            p = store.update_project(p['id'], active=True)
+        if not p:
+            p = store.create_project(str(a.get('title') or '').strip() or os.path.basename(folder), folder)
+        info = _links(p, share=a.get('share', True) is not False)
+        info['videos'] = [v['id'] for v in store.scan(p, with_probe=False)]
+        if added:
+            info['copied'] = added
+        if existed:
+            info['already_existed'] = True
+        return [{'type': 'text', 'text': json.dumps(info, ensure_ascii=False, indent=1)}]
+    if name == 'sharing_status':
+        from . import cli
+        st = tunnel.status()
+        return [{'type': 'text', 'text': json.dumps({'running': cli.running(), 'port': cli.port(), 'outside_link_on': st['on'],
+                                                     'address': st.get('url'), 'fixed_address': bool(st.get('fixed'))})}]
     p = store.get_project(str(a.get('project', '')))
     if name == 'list_notes':
         status = a.get('status') or 'todo'
@@ -117,11 +216,13 @@ def call(name: str, a: dict):
         r = store.publish(p, a['file'], a.get('video'), bool(a.get('move')))
         return [{'type': 'text', 'text': f'Published {r["file"]} as version {r["version"]} of "{r["video"]}".'}]
     if name == 'get_link':
-        st = tunnel.status()
-        if not st['on']:
-            return [{'type': 'text', 'text': 'The outside link is off. Ask the person to run `retake share` '
-                                             '(or turn it on at http://localhost:8780/).'}]
-        return [{'type': 'text', 'text': f'{st["url"]}/p/{p["token"]}/'}]
+        return [{'type': 'text', 'text': json.dumps(_links(p, share=a.get('share', True) is not False), ensure_ascii=False, indent=1)}]
+    if name == 'new_link':
+        p = store.new_token(p['id'])
+        info = _links(p, share=False)
+        info['note'] = 'New link made. The old link no longer opens.' + (
+            '' if info['client_link'] else ' The outside link is off: get_link turns it on.')
+        return [{'type': 'text', 'text': json.dumps(info, ensure_ascii=False, indent=1)}]
     raise store.RetakeError(f'Unknown tool {name}.')
 
 
