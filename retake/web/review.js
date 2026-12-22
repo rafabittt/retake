@@ -9,7 +9,8 @@
   const WORDS = {
     en: {
       back: 'All videos', help: 'How it works', close: 'Close', videos: 'videos', lead: 'Pick a video, pause where something should change, mark the spot and write. Your notes reach the editor right away.',
-      emptyListQ: 'No videos yet', emptyListA: 'Videos show up here as soon as they are added to the project.',
+      emptyListQ: 'No videos here yet.', emptyListA: 'They show up here as soon as they are added to the project.',
+      emptyOwnerQ: 'Put the videos in this folder:', emptyOwnerA: (f, v, base) => `They show up here by themselves. ${f} becomes version ${v} of “${base}”.`, loadFailed: 'Could not open this project. The link may be off. Trying again…',
       preparing: 'Preparing a light copy of this video. It will play in a moment.',
       tPin: 'Point', tPen: 'Pen', tArrow: 'Arrow', tBox: 'Box', tCircle: 'Circle', cRed: 'Red', cYellow: 'Yellow', cBlue: 'Blue', undo: 'Undo last drawing (⌘Z)',
       playPause: 'Play / pause (space)', back1s: 'Back 1 second (shift ←)', back1f: 'Back 1 frame (←)', fwd1f: 'Forward 1 frame (→)', fwd1s: 'Forward 1 second (shift →)', speed: 'Speed', loop: 'Repeat the marked range (\\)',
@@ -31,7 +32,8 @@
     },
     pt: {
       back: 'Todos os vídeos', help: 'Como funciona', close: 'Fechar', videos: 'vídeos', lead: 'Escolha um vídeo, pause onde algo deve mudar, marque o lugar e escreva. Suas notas chegam na hora para quem edita.',
-      emptyListQ: 'Nenhum vídeo ainda', emptyListA: 'Os vídeos aparecem aqui assim que entram no projeto.',
+      emptyListQ: 'Ainda não há vídeos aqui.', emptyListA: 'Eles aparecem aqui assim que entram no projeto.',
+      emptyOwnerQ: 'Coloque os vídeos nesta pasta:', emptyOwnerA: (f, v, base) => `Eles aparecem aqui sozinhos. ${f} vira a versão ${v} de “${base}”.`, loadFailed: 'Não consegui abrir este projeto. O link pode estar desligado. Tentando de novo…',
       preparing: 'Preparando uma cópia leve deste vídeo. Já já ele toca.',
       tPin: 'Ponto', tPen: 'Caneta', tArrow: 'Seta', tBox: 'Caixa', tCircle: 'Círculo', cRed: 'Vermelho', cYellow: 'Amarelo', cBlue: 'Azul', undo: 'Desfazer o último desenho (⌘Z)',
       playPause: 'Tocar / pausar (espaço)', back1s: 'Voltar 1 segundo (shift ←)', back1f: 'Voltar 1 quadro (←)', fwd1f: 'Avançar 1 quadro (→)', fwd1s: 'Avançar 1 segundo (shift →)', speed: 'Velocidade', loop: 'Repetir o trecho marcado (\\)',
@@ -58,6 +60,7 @@
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : 'en';
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = W[el.dataset.i18n]));
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = W[el.dataset.i18nTitle]; el.setAttribute('aria-label', W[el.dataset.i18nTitle]); });
+  document.querySelectorAll('[data-i18n-label]').forEach((el) => el.setAttribute('aria-label', W[el.dataset.i18nLabel]));
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => (el.placeholder = W[el.dataset.i18nPh]));
 
   // ---------------------------------------------------------------- state
@@ -126,12 +129,14 @@
   }
 
   // ---------------------------------------------------------------- name
+  // the sheets are modal <dialog>s: the browser keeps the focus inside, closes on Esc and gives the focus back
+  document.querySelectorAll('dialog').forEach((d) => (d.onclick = (e) => { if (e.target === d) d.close(); }));
   function askName(then) {
-    $('nameSheet').hidden = false; $('nameIn').value = author; setTimeout(() => $('nameIn').focus(), 50);
+    $('nameIn').value = author; $('nameSheet').showModal();
     $('nameForm').onsubmit = (e) => {
       e.preventDefault(); const n = $('nameIn').value.trim(); if (!n) return;
       author = n; try { localStorage.setItem('retake-author', n); } catch {}
-      $('nameSheet').hidden = true; showWho(); if (then) then();
+      $('nameSheet').close(); showWho(); if (then) then();
     };
   }
   function showWho() { const b = $('whoBtn'); b.hidden = !author; b.textContent = author; b.title = W.nameQ; }
@@ -160,8 +165,13 @@
   function renderList() {
     if (!project) return;
     const g = $('grid'); g.innerHTML = '';
-    $('lead').textContent = W.lead;
-    $('listEmpty').hidden = project.videos.length > 0;
+    const empty = !project.videos.length;
+    $('lead').textContent = W.lead; $('lead').hidden = empty;
+    $('listEmpty').hidden = !empty;
+    // only the owner's page knows the folder (see project_get in server.py)
+    $('emptyQ').textContent = CFG.folder ? W.emptyOwnerQ : W.emptyListQ;
+    $('emptyFolder').hidden = !CFG.folder; $('emptyFolder').textContent = CFG.folder || '';
+    $('emptyA').textContent = CFG.folder ? W.emptyOwnerA(...CFG.example) : W.emptyListA;
     for (const x of project.videos) {
       const last = x.versions[x.versions.length - 1], s = x.notes;
       const b = document.createElement('button'); b.className = 'vcard';
@@ -185,14 +195,13 @@
     if (changed) { notes = []; notesMtime = 0; selected = null; tour = null; cmpVer = null; clearDraft(); }
     setVersion(target.v, !changed);
     if (changed) loadNotes(true);
-    if (!author) askName();
   }
   function renderVers() {
     const el = $('vers'); el.innerHTML = '';
     if (video.versions.length > 1) {
-      const tabs = document.createElement('div'); tabs.className = 'tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', W.version);
+      const tabs = document.createElement('div'); tabs.className = 'tabs'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', W.version);
       for (const y of video.versions) {
-        const b = document.createElement('button'); b.textContent = `v${y.v}`; b.className = y.v === ver.v ? 'on' : '';
+        const b = document.createElement('button'); b.textContent = `v${y.v}`; b.className = y.v === ver.v ? 'on' : ''; b.setAttribute('aria-pressed', y.v === ver.v);
         b.title = `${W.version} ${y.v}${y.v === video.latest ? ' · ' + W.latest : ''}`;
         b.onclick = () => { location.hash = `#/${video.id}/v${y.v}`; };
         tabs.append(b);
@@ -411,7 +420,9 @@
   ov.addEventListener('pointerup', endShape); ov.addEventListener('pointercancel', endShape);
   const setTool = (t) => { tool = t; document.querySelectorAll('[data-tool]').forEach((b) => { b.classList.toggle('on', b.dataset.tool === t); b.setAttribute('aria-pressed', b.dataset.tool === t); }); stage.classList.toggle('tool-pin', t === 'pin'); };
   document.querySelectorAll('[data-tool]').forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
-  document.querySelectorAll('.sw').forEach((b) => (b.onclick = () => { color = b.dataset.c; document.querySelectorAll('.sw').forEach((x) => x.classList.toggle('on', x === b)); }));
+  document.querySelectorAll('.sw').forEach((b) => (b.onclick = () => { color = b.dataset.c; setSwatch(); }));
+  const setSwatch = () => document.querySelectorAll('.sw').forEach((x) => { x.classList.toggle('on', x.dataset.c === color); x.setAttribute('aria-pressed', x.dataset.c === color); });
+  setTool(tool); setSwatch();
   const undoShape = () => { if (draft.shapes.length) draft.shapes.pop(); else if (draft.pin) draft.pin = null; refreshDraft(); drawOv(); };
   $('undo').onclick = undoShape;
   function clearDraft() { draft = { pin: null, shapes: [] }; range = { a: null, b: null }; setLoop(false); refreshDraft(); drawOv(); drawTL(); }
@@ -464,7 +475,7 @@
 
   // ---------------------------------------------------------------- list of notes
   const visible = (n) => filter === 'all' || (filter === 'pend' ? n.status === 'open' || n.status === 'still_there' || n.status === 'fixed' : n.status === 'fixed' || n.status === 'approved');
-  document.querySelectorAll('#filt button').forEach((b) => (b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('#filt button').forEach((x) => x.classList.toggle('on', x === b)); render(); }));
+  document.querySelectorAll('#filt button').forEach((b) => (b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('#filt button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); render(); }));
   const when = (n) => (n.t2 != null ? `${fmt(n.t)} → ${fmt(n.t2)}` : fmt(n.t));
   function goNote(n) {
     selected = n.id; seekTo(n.t);
@@ -473,7 +484,7 @@
   }
   function render() {
     if (!video) return;
-    const L = $('notes'); L.innerHTML = '';
+    const L = $('notes'), typing = L.contains(document.activeElement) && document.activeElement.closest('.replybox'); L.innerHTML = '';
     const shown = notes.filter(visible);
     for (const n of shown) {
       const d = document.createElement('div'); d.className = `note st-${n.status}` + (n.id === selected ? ' picked' : ''); d.dataset.id = n.id; d.tabIndex = 0;
@@ -514,6 +525,7 @@
         };
       }
       L.append(d);
+      if (replying && replying.id === n.id) openReply(n, body, !!typing);   // a new note from someone else must not erase a reply being typed
     }
     const fixed = notes.filter((n) => n.status === 'fixed').length;
     $('tourBtn').hidden = !fixed || !!tour; $('tourBtn').textContent = W.checkFixes(fixed);
@@ -523,14 +535,22 @@
     $('count').textContent = notes.length ? W.pendingOf(pend, notes.length) : '';
     renderTour(); drawOv(); drawTL(); markCurrent();
   }
-  function openReply(n, body) {
+  let replying = null;
+  function openReply(n, body, focus = true) {
     if (!author) { askName(() => openReply(n, body)); return; }
     if (body.querySelector('.replybox')) return;
     const f = document.createElement('form'); f.className = 'replybox';
     f.innerHTML = `<input maxlength="2000" placeholder="${esc(W.replyPh)}"><button class="btn small primary">${esc(W.send)}</button>`;
     f.onclick = (e) => e.stopPropagation();
-    f.onsubmit = async (e) => { e.preventDefault(); const t = f.querySelector('input').value.trim(); if (!t) return; try { await act(n, { action: 'reply', text: t }); } catch {} };
-    body.append(f); f.querySelector('input').focus();
+    const i = f.querySelector('input');
+    if (!replying || replying.id !== n.id) replying = { id: n.id, text: '' };
+    i.value = replying.text; i.oninput = () => { replying = { id: n.id, text: i.value }; };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const t = i.value.trim(); if (!t) return;
+      replying = null;
+      try { await act(n, { action: 'reply', text: t }); } catch { replying = { id: n.id, text: t }; }
+    };
+    body.append(f); if (focus) i.focus();
   }
   function markCurrent() {
     const t = v.currentTime;
@@ -623,16 +643,15 @@
   // ---------------------------------------------------------------- help and shortcuts
   $('helpSteps').innerHTML = W.steps.map((s) => `<li>${s}</li>`).join('');
   $('keys').innerHTML = W.keys.map(([k, d]) => `<tr><td>${k.split(' ').map((x) => (x.length <= 6 && x !== '/' && x !== '·' && x !== '+' ? `<kbd>${esc(x)}</kbd>` : esc(x))).join(' ')}</td><td>${esc(d)}</td></tr>`).join('');
-  const showHelp = (on) => ($('helpSheet').hidden = !on);
-  $('helpBtn').onclick = () => showHelp(true); $('helpClose').onclick = () => showHelp(false);
-  $('helpSheet').onclick = (e) => { if (e.target === $('helpSheet')) showHelp(false); };
+  $('helpBtn').onclick = () => $('helpSheet').showModal(); $('helpClose').onclick = () => $('helpSheet').close();
   const sortedNotes = () => notes.filter(visible).sort((a, b) => a.t - b.t);
   document.addEventListener('keydown', (e) => {
     if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) return;
     const k = e.key, K = k.toLowerCase();
-    if (k === 'Escape') { if (!$('helpSheet').hidden) showHelp(false); else clearDraft(); return; }
-    if (k === '?') { showHelp($('helpSheet').hidden); return; }
-    if (!video || !$('nameSheet').hidden) return;
+    if (document.querySelector('dialog[open]')) { if (k === '?') $('helpSheet').close(); return; }
+    if (k === 'Escape') { clearDraft(); return; }
+    if (k === '?') { $('helpSheet').showModal(); return; }
+    if (!video) return;
     if ((e.metaKey || e.ctrlKey) && K === 'z') { e.preventDefault(); undoShape(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space' || K === 'k') { e.preventDefault(); toggle(); return; }
@@ -660,5 +679,6 @@
   // ---------------------------------------------------------------- start
   showWho();
   $('h1').textContent = CFG.title;
-  loadProject().then(route).catch(() => toast(W.notSaved, { warn: true, ms: 8000 }));
+  const start = () => loadProject().then(route).catch(() => { toast(W.loadFailed, { warn: true, ms: 6000 }); setTimeout(start, 5000); });
+  start();
 })();
