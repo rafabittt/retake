@@ -73,6 +73,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = 'Retake'
     sys_version = ''
     protocol_version = 'HTTP/1.1'
+    unread, bad_body = 0, False     # body bytes still waiting in the connection
 
     # ------------------------------------------------------------ basics
     def log_message(self, fmt, *args):
@@ -123,7 +124,30 @@ class Handler(BaseHTTPRequestHandler):
         h = self.headers.get('Host', '')
         return o is None or o in {f'https://{h}', f'http://{h}'}
 
+    # A connection is reused for the next request, so a body nobody read must never stay in it.
+    def parse_request(self):
+        self.unread, self.bad_body = 0, False
+        if not super().parse_request():
+            return False
+        sizes = self.headers.get_all('Content-Length') or []
+        if self.headers.get('Transfer-Encoding') or len(set(sizes)) > 1 or (sizes and not re.fullmatch(r'[0-9]{1,12}', sizes[0])):
+            self.bad_body = True
+        elif sizes:
+            self.unread = int(sizes[0])
+        return True
+
+    def drop_body(self):
+        while 0 < self.unread <= MAX_BODY:
+            got = len(self.rfile.read(min(1 << 16, self.unread)))
+            if not got:
+                break
+            self.unread -= got
+        if self.unread or self.bad_body:
+            self.unread, self.bad_body = 0, False
+            self.send_header('Connection', 'close')     # also tells http.server to close it
+
     def end_headers(self):
+        self.drop_body()
         if getattr(self, 'csp', None):
             self.send_header('Content-Security-Policy', self.csp)
             self.csp = None
@@ -158,11 +182,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(page.encode(), 'text/html; charset=utf-8', 404)
 
     def body_json(self):
-        n = int(self.headers.get('Content-Length') or 0)
+        n = self.unread
         if n <= 0 or n > MAX_BODY:
             raise store.RetakeError('Invalid size.')
+        self.unread = 0
+        raw = self.rfile.read(n)
         try:
-            data = json.loads(self.rfile.read(n))
+            data = json.loads(raw)
         except ValueError:
             raise store.RetakeError('Invalid JSON.')
         if not isinstance(data, dict):

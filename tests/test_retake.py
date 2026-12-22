@@ -4,6 +4,7 @@ import http.client
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -242,6 +243,29 @@ class RetakeTest(unittest.TestCase):
             self.assertEqual(st, 200)                               # another visitor is not blocked
         finally:
             server.LIMITS.update(old)
+
+    def test_unread_body_is_not_a_new_request(self):
+        port = self.srv.server_address[1]
+        inner = f'GET /static/icon.svg HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n'
+        size = f'Content-Length: {len(inner)}\r\n'
+        cases = {'unknown link': ('POST', '/p/' + 'a' * 24 + '/api/notes/x', size, 2), 'unknown page': ('POST', '/zzz', size, 2),
+                 'get': ('GET', '/static/icon.svg', size, 2), 'head': ('HEAD', '/static/icon.svg', size, 2),
+                 'chunked': ('POST', '/zzz', 'Transfer-Encoding: chunked\r\n', 1),
+                 'two sizes': ('POST', '/zzz', 'Content-Length: 0\r\n' + size, 1),
+                 'odd size': ('POST', '/zzz', 'Content-Length: +5\r\n', 1),
+                 'too big': ('POST', '/zzz', f'Content-Length: {server.MAX_BODY + 1}\r\n', 1)}
+        for name, (method, path, extra, expected) in cases.items():
+            with self.subTest(name), socket.create_connection(('127.0.0.1', port), timeout=5) as s:
+                s.sendall(f'{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{extra}\r\n{inner}'.encode())
+                # a real second request: answered only while the connection is still open
+                try:
+                    s.sendall(f'GET /last HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n'.encode())
+                    got = b''
+                    while chunk := s.recv(65536):
+                        got += chunk
+                except ConnectionError:
+                    pass
+                self.assertEqual(got.count(b'HTTP/1.1 '), expected)
 
     def test_paths_stay_inside(self):
         base = f'/p/{self.p["token"]}'
