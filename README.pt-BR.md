@@ -11,7 +11,7 @@ Site: https://rafabittt.github.io/retake/pt/
   <img src="docs/review-mobile.png" alt="Celular, modo escuro" width="22%">
 </p>
 
-O cliente abre um link (pelo celular também), digita o nome, pausa o vídeo, toca no lugar ou desenha no quadro e escreve o que quer mudar. Sem conta, sem instalar nada.
+O cliente abre um link (pelo celular também), pausa o vídeo, toca no lugar ou desenha no quadro e escreve o que quer mudar. Só digita o nome ao enviar a primeira nota. Sem conta, sem instalar nada.
 
 A nota chega no seu computador como um arquivo simples (JSON), com a foto do quadro exato e o desenho. O agente que edita o vídeo (Claude Code ou outro) lê a nota, corrige, publica a versão nova e responde. O cliente vê a versão nova no mesmo link, compara com a anterior arrastando uma linha e aprova, ou diz que ainda está lá.
 
@@ -147,6 +147,10 @@ Uma versão na nuvem, sempre ligada, está nos planos.
 - Tudo que o convidado escreve aparece como texto, nunca como HTML. As páginas usam uma política de segurança (CSP) rígida, com uma senha única por página para os scripts.
 - Caminhos de arquivo precisam ficar dentro da pasta do projeto; atalhos (symlinks) que apontam para fora não são servidos.
 - Desenhos são conferidos um por um (coordenadas presas ao quadro) e a foto do quadro precisa ser um JPEG de verdade.
+
+## Mais apps grátis
+
+Outros apps de Mac grátis e open source do mesmo autor: [rafabittt.github.io](https://rafabittt.github.io/).
 
 ## Licença
 

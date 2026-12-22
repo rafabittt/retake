@@ -87,7 +87,7 @@
     offHelp: 'Ligue para os clientes abrirem os links de qualquer lugar. Este computador precisa ficar ligado.',
     turnOn: 'Ligar link de fora', turnOff: 'Desligar', turning: 'Ligando… (até 1 minuto)', open: 'Abrir', copy: 'Copiar link', copied: 'Link copiado. Mande para o cliente.',
     video: 'vídeo', videos: 'vídeos', todo: 'a fazer', check: 'para conferir', none: 'Nenhum projeto ainda.', newQ: 'Novo projeto', newA: 'Um projeto é uma pasta de vídeos. Tudo que entrar nela aparece no link do cliente; reel_v2.mp4 vira a versão 2 de "reel".',
-    pTitle: 'Nome (ex.: Lançamento Acme)', pFolder: 'Pasta dos vídeos (caminho completo)', pAdd: 'Criar projeto', needOn: 'Ligue o link de fora primeiro',
+    pTitle: 'Nome (ex.: Lançamento Acme)', pFolder: 'Pasta dos vídeos (caminho completo)', pAdd: 'Criar projeto', needOn: 'O link de fora está desligado.', turnOnShort: 'Ligar', onNow: 'Link de fora ligado. Já dá para copiar.', lost: 'Não consegui falar com o Retake neste Mac. Tentando de novo…',
     agQ: 'Deixe o Claude cuidar disso', agA: 'Conecte o Claude e peça em palavras: "cria um link de revisão com os vídeos desta pasta". Ele também lê e responde as notas do cliente.',
     agBtn: 'Conectar o Claude', agCopy: 'Copiar', agCopied: 'Comando copiado. Cole no Terminal.',
   } : {
@@ -95,13 +95,13 @@
     offHelp: 'Turn it on so clients can open their links from anywhere. This computer has to stay on.',
     turnOn: 'Turn on outside link', turnOff: 'Turn off', turning: 'Turning on… (up to a minute)', open: 'Open', copy: 'Copy link', copied: 'Link copied. Send it to the client.',
     video: 'video', videos: 'videos', todo: 'to do', check: 'to check', none: 'No projects yet.', newQ: 'New project', newA: 'A project is a folder of videos. Everything in it shows up in the client link; reel_v2.mp4 becomes version 2 of "reel".',
-    pTitle: 'Name (e.g. Acme launch)', pFolder: 'Folder with the videos (full path)', pAdd: 'Create project', needOn: 'Turn on the outside link first',
+    pTitle: 'Name (e.g. Acme launch)', pFolder: 'Folder with the videos (full path)', pAdd: 'Create project', needOn: 'The outside link is off.', turnOnShort: 'Turn on', onNow: 'Outside link on. You can copy it now.', lost: 'Could not reach Retake on this Mac. Trying again…',
     agQ: 'Let Claude handle it', agA: 'Connect Claude and just ask: "make a review link with the videos in this folder". It also reads and answers client notes.',
     agBtn: 'Connect Claude', agCopy: 'Copy', agCopied: 'Command copied. Paste it in Terminal.',
   };
   document.documentElement.lang = PT ? 'pt-BR' : 'en';
   $('sub').textContent = W.sub; $('title').textContent = W.title; $('newQ').textContent = W.newQ; $('newA').textContent = W.newA;
-  $('pTitle').placeholder = W.pTitle; $('pFolder').placeholder = W.pFolder; $('pAdd').textContent = W.pAdd;
+  $('pTitle').ariaLabel = W.pTitle; $('pFolder').ariaLabel = W.pFolder; $('pTitle').placeholder = W.pTitle; $('pFolder').placeholder = W.pFolder; $('pAdd').textContent = W.pAdd;
   $('agQ').textContent = W.agQ; $('agA').textContent = W.agA;
   const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.retake;
   const mcpCmd = (window.RETAKE && window.RETAKE.mcp) || 'retake mcp';
@@ -112,7 +112,11 @@
     $('agCopy').onclick = async () => { try { await navigator.clipboard.writeText(cmd); toast(W.agCopied); } catch { prompt(W.agCopy, cmd); } };
   }
   let share = { on: false }, busy = false;
-  const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); };
+  const toast = (m, action) => {
+    const t = $('toast'); t.textContent = m;
+    if (action) { const b = document.createElement('button'); b.textContent = action[0]; b.onclick = () => { t.hidden = true; action[1](); }; t.append(b); }
+    t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), action ? 10000 : 2600);
+  };
   async function api(p, body) { const r = await fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
   function drawShare() {
     $('dot').className = 'dot ' + (share.on ? 'ok' : 'off');
@@ -122,28 +126,38 @@
     $('shareBtn').hidden = !!share.fixed; $('shareBtn').disabled = busy;
     $('shareBtn').className = 'btn ' + (share.on ? '' : 'primary');
   }
+  async function copy(p) {
+    if (!share.on) { toast(W.needOn, [W.turnOnShort, () => setShare(true, p)]); return; }
+    const link = share.url + p.local;
+    try { await navigator.clipboard.writeText(link); toast(W.copied); } catch { prompt(W.copy, link); }
+  }
+  let drawn = '';
   async function load() {
-    const r = await api('/api/projects'); share = r.share; drawShare();
-    const L = $('plist'); L.innerHTML = '';
+    const L = $('plist'); let r;
+    try { r = await api('/api/projects'); }
+    catch { drawn = ''; L.innerHTML = `<p class="cap" role="status" style="padding:14px 0">${esc(W.lost)}</p>`; $('shareBtn').disabled = true; return; }
+    share = r.share; drawShare();
+    if (drawn === JSON.stringify(r)) return;    // nothing new: keep the keyboard focus where it is
+    drawn = JSON.stringify(r); L.innerHTML = '';
     if (!r.projects.length) { L.innerHTML = `<p class="cap" style="padding:14px 0">${esc(W.none)}</p>`; return; }
     for (const p of r.projects) {
       const row = document.createElement('div'); row.className = 'prow';
       row.innerHTML = `<div class="grow"><div class="name"></div><div class="folder"></div></div>
         <div class="stat"><span>${esc(p.videos)} ${esc(p.videos === 1 ? W.video : W.videos)}</span>${p.pending ? `<span><i class="dot open"></i> ${esc(p.pending)} ${esc(W.todo)}</span>` : ''}${p.fixed ? `<span><i class="dot fixed"></i> ${esc(p.fixed)} ${esc(W.check)}</span>` : ''}</div>
-        <a class="btn small" href="${esc(p.local)}" target="_blank" rel="noopener">${esc(W.open)}</a><button class="btn small primary">${esc(W.copy)}</button>`;
+        <a class="btn small ${share.on ? '' : 'primary'}" href="${esc(p.local)}" target="_blank" rel="noopener">${esc(W.open)}</a><button class="btn small ${share.on ? 'primary' : ''}">${esc(W.copy)}</button>`;
       row.querySelector('.name').textContent = p.title; row.querySelector('.folder').textContent = p.folder;
-      row.querySelector('button').onclick = async () => {
-        if (!p.link) { toast(W.needOn); return; }
-        try { await navigator.clipboard.writeText(p.link); toast(W.copied); } catch { prompt(W.copy, p.link); }
-      };
+      row.querySelector('button').onclick = () => copy(p);
       L.append(row);
     }
   }
-  $('shareBtn').onclick = async () => {
+  // the outside link shows the videos to whoever has it, so it only turns on from a click
+  async function setShare(on, p) {
+    if (busy) return;
     busy = true; drawShare();
-    try { share = await api('/api/share', { on: !share.on }); } catch (e) { toast(e.message); }
+    try { share = await api('/api/share', { on }); if (p && share.on) toast(W.onNow, [W.copy, () => copy(p)]); } catch (e) { toast(e.message); }
     busy = false; load();
-  };
+  }
+  $('shareBtn').onclick = () => setShare(!share.on);
   $('newForm').onsubmit = async (e) => {
     e.preventDefault();
     try { await api('/api/projects', { title: $('pTitle').value, folder: $('pFolder').value }); $('pTitle').value = ''; $('pFolder').value = ''; load(); }

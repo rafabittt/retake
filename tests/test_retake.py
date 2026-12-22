@@ -145,6 +145,15 @@ class RetakeTest(unittest.TestCase):
     def owner_cookie(self):
         return {'Cookie': f'retake_owner_{self.srv.server_address[1]}={store.owner_key()}'}
 
+    def test_only_the_owner_page_has_the_folder(self):
+        path = f'/p/{self.p["token"]}/'
+        cookie = {'Cookie': f'retake_owner_{self.srv.server_address[1]}={store.owner_key()}'}
+        self.assertIn(self.folder, self.req('GET', path, headers=cookie)[1].decode())
+        for h in ({}, {**cookie, 'Cf-Connecting-Ip': '1.2.3.4'}, {**cookie, 'Host': 'abc.trycloudflare.com'}):
+            for page in (path, path + 'api/project'):
+                self.assertNotIn(self.folder, self.req('GET', page, headers=h)[1].decode())
+        self.assertEqual(store.split_version(os.path.splitext(store.EXAMPLE_FILE)[0]), ('reel', 2))
+
     def test_guest_cannot_see_owner_pages(self):
         st, _ = self.req('GET', '/api/projects', headers={'Cf-Connecting-Ip': '1.2.3.4', **self.owner_cookie()})
         self.assertEqual(st, 404)
