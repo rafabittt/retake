@@ -11,7 +11,7 @@ Site: https://rafabittt.github.io/retake/pt/
   <img src="docs/review-mobile.png" alt="Celular, modo escuro" width="22%">
 </p>
 
-O cliente abre um link (pelo celular também), pausa o vídeo, toca no lugar ou desenha no quadro e escreve o que quer mudar. O nome só é pedido ao enviar a primeira nota. Sem conta, sem instalar nada.
+O cliente abre um link (pelo celular também), pausa o vídeo, toca no lugar ou desenha no quadro e escreve o que quer mudar. Só digita o nome ao enviar a primeira nota. Sem conta, sem instalar nada.
 
 A nota chega no seu computador como um arquivo simples (JSON), com a foto do quadro exato e o desenho. O agente que edita o vídeo (Claude Code ou outro) lê a nota, corrige, publica a versão nova e responde. O cliente vê a versão nova no mesmo link, compara com a anterior arrastando uma linha e aprova, ou diz que ainda está lá.
 

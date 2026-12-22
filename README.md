@@ -11,7 +11,7 @@ Website: https://rafabittt.github.io/retake/
   <img src="https://raw.githubusercontent.com/rafabittt/retake/main/docs/review-mobile.png" alt="Phone, dark mode, in Portuguese" width="22%">
 </p>
 
-Your client opens one link (on a phone too), pauses the video, taps the spot or draws on the frame, and writes what should change. Their name is asked only when they send the first note. No account, no install.
+Your client opens one link (on a phone too), pauses the video, taps the spot or draws on the frame, and writes what should change. They type a name only when sending the first note. No account, no install.
 
 The note lands on your disk as plain JSON, with a picture of the exact frame and the drawing. Your editing agent (Claude Code or any other) reads it, fixes the video, publishes the next version and answers the note. The client sees the new version in the same link, compares it with the previous one by dragging a line, and approves the fix or says it is still there.
 
