@@ -6,6 +6,25 @@
     <description>Retake updates</description>
     <language>en</language>
     <item>
+      <title>Retake 0.4.3</title>
+      <pubDate>Tue, 22 Dec 2026 22:49:20 GMT</pubDate>
+      <sparkle:version>403</sparkle:version>
+      <sparkle:shortVersionString>0.4.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/rafabittt/retake/releases/tag/v0.4.3</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<h2>Retake 0.4.3</h2>
+<ul>
+<li><b>Links that work outside.</b> If the outside link is off, "Copy link" now says so and offers to turn it on.</li>
+<li><b>Name only when needed.</b> People are asked for their name when they send the first note, not when they open the video.</li>
+<li><b>Undo stays in reach</b> while drawing on a phone.</li>
+<li><b>Nothing you type is lost.</b> A reply you are writing stays there when another note arrives.</li>
+<li><b>Clearer messages</b> for empty projects and when a project can't be opened.</li>
+<li><b>Safer request handling</b> and fewer star requests: 30 days apart, three times at most.</li>
+</ul>
+]]></description>
+      <enclosure url="https://github.com/rafabittt/retake/releases/download/v0.4.3/Retake.dmg" length="1648503" type="application/octet-stream" sparkle:edSignature="g+Cl5uw1znIkZJt8PBl9bIkLCcROayBDeVOJdVyjYGVMlXdxqVQ7ovJEd0xdRkfNZs3AZjarNs9AmsLQyY1WCw=="/>
+    </item>
+    <item>
       <title>Retake 0.4.2</title>
       <pubDate>Thu, 17 Dec 2026 12:21:49 GMT</pubDate>
       <sparkle:version>402</sparkle:version>
