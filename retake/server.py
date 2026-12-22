@@ -327,7 +327,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header('Content-Length', '0')
                 self.end_headers()
                 return
-            return self.page('review.html', {'base': f'/p/{token}', 'title': p['title'], 'owner': self.is_owner()})
+            cfg = {'base': f'/p/{token}', 'title': p['title'], 'owner': self.is_owner()}
+            if cfg['owner']:    # guests never learn where the videos are on this computer
+                base, n = store.split_version(os.path.splitext(store.EXAMPLE_FILE)[0])
+                cfg |= {'folder': p['folder'], 'example': [store.EXAMPLE_FILE, n, base]}
+            return self.page('review.html', cfg)
         if rest == '/api/project':
             vids = store.scan(p)
             out = []

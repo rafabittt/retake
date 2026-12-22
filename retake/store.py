@@ -40,6 +40,7 @@ MAX_IMAGE_BYTES = 3_000_000           # one frame picture (the page sends ~100-4
 MAX_NOTES_PER_VIDEO = 500
 MAX_IMAGES_MB_PER_PROJECT = 500       # past this, notes are still saved, without the picture
 VERSION_RE = re.compile(r'^(?P<base>.*?)[\s_.-]*v(?P<n>\d{1,3})$', re.I)
+EXAMPLE_FILE = 'reel_v2.mp4'            # shown to the owner of an empty project; split_version must read it
 
 NOTES_README = (
     'Retake review notes. One file per video, covering all its versions. '
