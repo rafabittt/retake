@@ -34,7 +34,7 @@ Video feedback in words is slow and vague ("the thing near the start, on the lef
 - **Agent-first:** notes are JSON next to the video, with a `_readme` that explains every field. Plus a CLI and an MCP server.
 - **Light copies:** big files or codecs browsers cannot play (ProRes...) get a 720p H.264 copy for review, with the same frame rate, so frame numbers stay exact.
 - **English and Portuguese**, light and dark, phone and desktop.
-- **No dependencies.** Python 3.9+ standard library and one HTML page. `ffmpeg` for thumbnails and light copies; `cloudflared` for the outside link.
+- **Light to install.** Python 3.9+ standard library and one HTML page, nothing else from pip. `ffmpeg` for thumbnails and light copies; `cloudflared` for the outside link.
 
 ![Comparing two versions with a draggable divider](https://raw.githubusercontent.com/rafabittt/retake/main/docs/compare-desktop.png)
 
@@ -204,6 +204,10 @@ python3 -m unittest discover -s tests
 The whole app is `retake/` (Python) and `retake/web/` (one page, no build step). The interface follows the Grafite design system (`retake/web/grafite.css`).
 
 The Mac app is `mac/`: a small Swift window (AppKit + WebKit, no dependencies) that bundles `retake/`, runs `python3 -m retake open --print-url` and shows the dashboard. `mac/build.sh` builds `mac/Retake.app`; `mac/release.sh` makes the notarized DMG.
+
+## More free apps
+
+Other free, open-source Mac apps by the same author: [rafabittt.github.io](https://rafabittt.github.io/).
 
 ## License
 

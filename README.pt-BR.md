@@ -148,6 +148,10 @@ Uma versão na nuvem, sempre ligada, está nos planos.
 - Caminhos de arquivo precisam ficar dentro da pasta do projeto; atalhos (symlinks) que apontam para fora não são servidos.
 - Desenhos são conferidos um por um (coordenadas presas ao quadro) e a foto do quadro precisa ser um JPEG de verdade.
 
+## Mais apps grátis
+
+Outros apps de Mac grátis e open source do mesmo autor: [rafabittt.github.io](https://rafabittt.github.io/).
+
 ## Licença
 
 Feito por [Rafael Bittencourt (@rafabittt)](https://github.com/rafabittt). MIT © 2026 Marcai Tecnologia Ltda. Veja [LICENSE](LICENSE).
