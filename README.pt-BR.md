@@ -2,7 +2,7 @@
 
 **Revisão de vídeo quadro a quadro, grátis e open source, entre clientes e agentes de IA.**
 
-Site: https://rafabittt.github.io/retake/pt/
+Site: https://rafabitt.com.br/retake/pt/
 
 [English](README.md)
 
@@ -150,7 +150,7 @@ Uma versão na nuvem, sempre ligada, está nos planos.
 
 ## Mais apps grátis
 
-Outros apps de Mac grátis e open source do mesmo autor: [rafabittt.github.io](https://rafabittt.github.io/).
+Outros apps de Mac grátis e open source do mesmo autor: [rafabitt.com.br](https://rafabitt.com.br/).
 
 ## Licença
 

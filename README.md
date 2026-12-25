@@ -2,7 +2,7 @@
 
 **Free, open-source, frame-accurate video review between clients and AI agents.**
 
-Website: https://rafabittt.github.io/retake/
+Website: https://rafabitt.com.br/retake/
 
 [Português](https://github.com/rafabittt/retake/blob/main/README.pt-BR.md)
 
@@ -207,7 +207,7 @@ The Mac app is `mac/`: a small Swift window (AppKit + WebKit, no dependencies) t
 
 ## More free apps
 
-Other free, open-source Mac apps by the same author: [rafabittt.github.io](https://rafabittt.github.io/).
+Other free, open-source Mac apps by the same author: [rafabitt.com.br](https://rafabitt.com.br/).
 
 ## License
 
