@@ -1,6 +1,6 @@
 # Retake
 
-**Free, open-source, frame-accurate video review between clients and AI agents.**
+**Free, open-source, self-hosted video review tool. Your client marks the exact frame, you or your AI agent fix it.**
 
 Website: https://rafabitt.com.br/retake/
 
@@ -8,7 +8,7 @@ Website: https://rafabitt.com.br/retake/
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/rafabittt/retake/main/docs/review-desktop.png" alt="Retake review page: a note pinned on the frame, with the agent reply and Approve / Still there" width="74%">
-  <img src="https://raw.githubusercontent.com/rafabittt/retake/main/docs/review-mobile.png" alt="Phone, dark mode, in Portuguese" width="22%">
+  <img src="https://raw.githubusercontent.com/rafabittt/retake/main/docs/review-mobile-en.png" alt="Retake on a phone, dark mode" width="22%">
 </p>
 
 Your client opens one link (on a phone too), pauses the video, taps the spot or draws on the frame, and writes what should change. They type a name only when sending the first note. No account, no install.
@@ -24,6 +24,10 @@ client  ──marks frame 126──▶  review/reel.json + note_3.jpg  ──▶
 ## Why
 
 Video feedback in words is slow and vague ("the thing near the start, on the left"). Agents that edit video need the opposite: an exact frame, an exact spot, and a file they can read. Retake gives both sides what they need.
+
+## Is it a Frame.io alternative?
+
+For getting notes and approvals from clients, yes: comments and drawings on the exact frame, version comparison and approval of each fix, free. It is not a cloud service: there is no online storage and no team accounts, and your computer has to be on for the link to open. Retake is not affiliated with Frame.io or Adobe.
 
 ## What it does
 
