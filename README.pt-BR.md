@@ -1,6 +1,6 @@
 # Retake
 
-**Revisão de vídeo quadro a quadro, grátis e open source, entre clientes e agentes de IA.**
+**Ferramenta grátis e de código aberto para revisar vídeo com o cliente. Ele marca o quadro exato, você ou o seu agente de IA corrige.**
 
 Site: https://rafabitt.com.br/retake/pt/
 
@@ -15,6 +15,10 @@ O cliente abre um link (pelo celular também), pausa o vídeo, toca no lugar ou 
 
 A nota chega no seu computador como um arquivo simples (JSON), com a foto do quadro exato e o desenho. O agente que edita o vídeo (Claude Code ou outro) lê a nota, corrige, publica a versão nova e responde. O cliente vê a versão nova no mesmo link, compara com a anterior arrastando uma linha e aprova, ou diz que ainda está lá.
 
+## É uma alternativa ao Frame.io?
+
+Para receber comentários e aprovações do cliente, sim: comentário e desenho no quadro exato, comparação de versões e aprovação de cada correção, grátis. Não é um serviço na nuvem: não tem armazenamento online nem contas de equipe, e o seu computador precisa estar ligado para o link abrir. O Retake não tem ligação com o Frame.io nem com a Adobe.
+
 ## O que ele faz
 
 - **Um link por cliente ou projeto**, não por vídeo. Tudo que está na pasta do projeto aparece; arquivo novo aparece sozinho.
@@ -24,7 +28,7 @@ A nota chega no seu computador como um arquivo simples (JSON), com a foto do qua
 - **Feito para agentes:** as notas ficam em JSON ao lado do vídeo, com um `_readme` explicando cada campo. Tem também comando de terminal e servidor MCP.
 - **Cópia leve:** vídeo grande ou que o navegador não toca (ProRes etc.) ganha uma cópia 720p só para a revisão, com o mesmo número de quadros por segundo. O original não é mexido.
 - **Inglês e português**, claro e escuro, celular e computador.
-- **Nada para instalar além do básico:** Python (já vem no Mac) e uma página HTML. `ffmpeg` para miniaturas e cópias leves; `cloudflared` para o link de fora.
+- **Leve de instalar:** Python 3.9 ou mais novo e uma página HTML, nada mais do pip. `ffmpeg` para miniaturas e cópias leves; `cloudflared` para o link de fora.
 
 ![Comparando duas versões com a linha de arrastar](docs/compare-desktop.png)
 
